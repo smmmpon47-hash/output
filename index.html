@@ -1816,8 +1816,8 @@
       <p class="text-base font-bold text-slate-800">รายการส่งปัก / สกรีน</p>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
-          <thead><tr><th>วันที่</th><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ปัก</th><th class="num">สกรีน</th><th>ผู้กรอก</th></tr></thead>
-          <tbody id="cutSendBody"><tr><td colspan="7" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
+          <thead><tr><th>วันที่</th><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ปัก</th><th>ร้านปัก</th><th class="num">สกรีน</th><th>ร้านสกรีน</th><th>ผู้กรอก</th></tr></thead>
+          <tbody id="cutSendBody"><tr><td colspan="9" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -6264,8 +6264,8 @@ const F1Cut = (function(){
   function renderSend(){
     $('cutSendBody').innerHTML = data.send.length ? data.send.map(s =>
       `<tr><td>${dmy(s.date)}</td><td class="lot">${esc(s.lot)}</td><td>${esc(s.model || '-')}</td><td>${dmy(s.shipment)}</td>
-       <td class="num">${n(s.emb) ? fmt(s.emb) : '-'}</td><td class="num">${n(s.scr) ? fmt(s.scr) : '-'}</td><td>${esc(s.by || '-')}</td></tr>`
-    ).join('') : '<tr><td colspan="7" class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</td></tr>';
+       <td class="num">${n(s.emb) ? fmt(s.emb) : '-'}</td><td>${n(s.emb) ? esc(s.embVendor || '-') : ''}</td><td class="num">${n(s.scr) ? fmt(s.scr) : '-'}</td><td>${n(s.scr) ? esc(s.scrVendor || '-') : ''}</td><td>${esc(s.by || '-')}</td></tr>`
+    ).join('') : '<tr><td colspan="9" class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</td></tr>';
   }
 
   function enter(){
