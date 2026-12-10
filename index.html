@@ -1221,7 +1221,7 @@
     <div class="nav-group">แผนก</div>
     <a class="nav-item" href="#cutting" data-nav="cutting" title="Cutting Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
-      <span class="nav-text">Cutting Dept</span><span class="nav-tag">เร็ว ๆ นี้</span>
+      <span class="nav-text">Cutting Dept</span>
     </a>
     <a class="nav-item" href="#sewing" data-nav="sewing" title="Sewing Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l3 2v12h10V9l3-2-4-4"/><path d="M8 3c0 2 2 3 4 3s4-1 4-3"/></svg>
@@ -1734,10 +1734,93 @@
 </div>
 
 <div class="shell app-view hide px-3 md:px-6 pt-4 md:pt-6" data-view="cutting">
-  <div class="card soft p-6 md:p-8 max-w-3xl">
-    <p class="text-xs font-semibold text-amber-700">กำลังพัฒนา</p>
-    <h1 class="pg-title mt-1">Cutting Dept</h1>
-    <p class="text-sm text-slate-500 mt-2">พื้นที่สำหรับข้อมูลแผนกตัด จะเพิ่มเมื่อเริ่มเก็บข้อมูลของแผนก</p>
+  <style>
+    .cut-chips{ display:inline-grid; grid-template-columns:repeat(3,auto); gap:4px; background:#EEF2F7; border-radius:14px; padding:4px; }
+    .cut-chip{ border:0; background:transparent; color:#64748B; font-size:13px; font-weight:700; padding:0 14px; min-height:36px; border-radius:11px; cursor:pointer; }
+    .cut-chip.on{ background:#fff; color:#4338CA; box-shadow:0 3px 10px rgba(15,23,42,.08); }
+    .cut-date{ height:40px; padding:0 10px; border:1.5px solid #E2E8F0; border-radius:12px; font-size:14px; background:#fff; color:#0F172A; }
+    .cut-tbl{ width:100%; border-collapse:collapse; font-size:14px; }
+    .cut-tbl th{ text-align:left; font-size:11px; font-weight:700; color:#64748B; padding:8px 10px; border-bottom:1px solid #E2E8F0; white-space:nowrap; }
+    .cut-tbl td{ padding:10px; border-bottom:1px solid #F1F5F9; white-space:nowrap; color:#334155; }
+    .cut-tbl .num{ text-align:right; font-variant-numeric:tabular-nums; }
+    .cut-tbl td.lot{ font-weight:700; color:#0F172A; }
+    .cut-bar{ fill:#4F46E5; }
+    .cut-prog{ width:110px; height:8px; background:#E2E8F0; border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:8px; }
+    .cut-prog > span{ display:block; height:100%; background:#4F46E5; border-radius:4px; }
+    .cut-pill{ font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; background:#F1F5F9; color:#475569; }
+    .cut-pill.done{ background:#D1FAE5; color:#047857; }
+    .cut-pill.over{ background:#FFE4E6; color:#BE123C; }
+    .cut-tip{ position:absolute; pointer-events:none; background:#0F172A; color:#fff; border-radius:10px; padding:8px 10px; font-size:12px; line-height:1.5; white-space:nowrap; display:none; transform:translate(-50%,-100%); z-index:5; }
+    html.dark .cut-chips{ background:var(--d-card2); }
+    html.dark .cut-chip.on{ background:#2A2416; color:#D6B97B; box-shadow:none; }
+    html.dark .cut-date{ background:var(--d-card2); border-color:var(--d-line2); color:#E2E8F0; }
+    html.dark .cut-tbl th{ border-color:var(--d-line2); color:#94A3B8; }
+    html.dark .cut-tbl td{ border-color:var(--d-line2); color:#CBD5E1; }
+    html.dark .cut-tbl td.lot{ color:#F8FAFC; }
+    html.dark .cut-bar, html.dark .cut-prog > span{ fill:#D6B97B; background:#D6B97B; }
+    html.dark .cut-prog{ background:var(--d-line2); }
+  </style>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="pg-title">Cutting Dept</h1>
+        <p class="text-sm text-slate-500 mt-1" id="cutUpdated">ยอดตัดจากหน้ากรอกแผนกตัด (กรอกวันละครั้งตอนเย็น)</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="cut-chips" role="group" aria-label="ช่วงวันที่">
+          <button type="button" class="cut-chip on" data-cut-range="today" onclick="F1Cut.range('today')">วันนี้</button>
+          <button type="button" class="cut-chip" data-cut-range="7d" onclick="F1Cut.range('7d')">7 วัน</button>
+          <button type="button" class="cut-chip" data-cut-range="month" onclick="F1Cut.range('month')">เดือนนี้</button>
+        </div>
+        <input type="date" id="cutFrom" class="cut-date" aria-label="ตั้งแต่วันที่">
+        <input type="date" id="cutTo" class="cut-date" aria-label="ถึงวันที่">
+        <button type="button" onclick="F1Cut.custom()" class="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold">ดู</button>
+      </div>
+    </div>
+
+    <div id="cutErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
+
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">ยอดตัด</p><p class="text-2xl font-extrabold text-indigo-600"><span id="cutKCut">-</span> <span class="text-xs font-semibold text-slate-400">ตัว</span></p></div>
+      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">ส่งปัก</p><p class="text-2xl font-extrabold text-slate-800"><span id="cutKEmb">-</span> <span class="text-xs font-semibold text-slate-400">ตัว</span></p></div>
+      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">ส่งสกรีน</p><p class="text-2xl font-extrabold text-slate-800"><span id="cutKScr">-</span> <span class="text-xs font-semibold text-slate-400">ตัว</span></p></div>
+      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">LOT ที่ตัดในช่วงนี้</p><p class="text-2xl font-extrabold text-slate-800"><span id="cutKLot">-</span> <span class="text-xs font-semibold text-slate-400">LOT</span></p></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">ยอดตัดรายวัน</p>
+      <p class="text-[12px] text-slate-500">ชี้หรือแตะที่แท่งเพื่อดูยอดแยกโต๊ะ A / B</p>
+      <div class="relative mt-2" id="cutChartBox">
+        <svg id="cutChart" role="img" aria-label="กราฟแท่งยอดตัดรายวัน" style="display:block;width:100%;height:240px"></svg>
+        <div class="cut-tip" id="cutTip"></div>
+      </div>
+    </div>
+
+    <div class="card soft p-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-base font-bold text-slate-800">ความคืบหน้าราย LOT</p>
+          <p class="text-[12px] text-slate-500">ตัดสะสมทั้งหมด เทียบยอดสั่งใน Master_LOT ของชีตแผนกตัด</p>
+        </div>
+        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 240px" placeholder="ค้นหา LOT / Model / Order" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
+      </div>
+      <div class="overflow-x-auto mt-3">
+        <table class="cut-tbl">
+          <thead><tr><th>LOT</th><th>Model</th><th>Order</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">ยอดสั่ง</th><th>ความคืบหน้า</th><th class="num">ส่งปัก</th><th class="num">ส่งสกรีน</th><th>ตัดล่าสุด</th></tr></thead>
+          <tbody id="cutLotBody"><tr><td colspan="10" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">รายการส่งปัก / สกรีน</p>
+      <div class="overflow-x-auto mt-3">
+        <table class="cut-tbl">
+          <thead><tr><th>วันที่</th><th>LOT</th><th>Model</th><th>Order</th><th class="num">ปัก</th><th class="num">สกรีน</th><th>ผู้กรอก</th></tr></thead>
+          <tbody id="cutSendBody"><tr><td colspan="7" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1927,6 +2010,8 @@ const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyLm1LVkTiwK3PCvPSt
 const REPAIR_API_URL = "https://script.google.com/macros/s/AKfycbzavJ88xJPcMo3rBcE8FtA2mI0ctkSxnqN5Xj8ObEGPXqRC2kE2tMRig2CQ9PAhQ_yijQ/exec";
 // ETON Importer Web App /exec URL (separate project; does not touch Production)
 const ETON_API_URL = "https://script.google.com/macros/s/AKfycbxaZJdIAeQPMg47LkdLVGkNI2eSXQBMutMtBW4aJvMzt5i0gBKENj_fBHc7UCR0Iu8F/exec";
+// Cutting Web App (Google Sheet แผนกตัด แยกจาก Production) · Deploy แล้ววาง /exec URL แทนข้อความนี้
+const CUTTING_API_URL = "PASTE_CUTTING_WEB_APP_URL_HERE";
 const LIFF_ID = "2011181755-bLeCO8Hs";
 
 /* ผังไลน์: ตำแหน่งกรอบ (หน่วยเป็น % ของรูป) */
@@ -6058,6 +6143,162 @@ if (typeof renderDashboardPayload === 'function'){
 }
 
 /* =======================================================
+   CUTTING DEPT — ข้อมูลจาก Google Sheet แผนกตัด (CUTTING_API_URL · ?action=getDashboard)
+   หน้า #cutting + ช่อง Cutting ในการ์ด LOT ของหน้าค้นหา
+   ======================================================= */
+const F1Cut = (function(){
+  let data = null, allLots = null, allAt = 0, allPromise = null, bound = false;
+  const $ = id => document.getElementById(id);
+  const ready = () => typeof CUTTING_API_URL === 'string' && CUTTING_API_URL.indexOf('http') === 0;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dmy = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '-';
+  const n = v => Number(v) || 0;
+
+  async function fetchDash(from, to){
+    const res = await fetch(`${CUTTING_API_URL}?action=getDashboard&from=${from || ''}&to=${to || ''}&_=${Date.now()}`, { cache: 'no-store' });
+    const j = await res.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'load failed');
+    return j;
+  }
+  function err(msg){ const e = $('cutErr'); if (!e) return; e.textContent = msg || ''; e.classList.toggle('hidden', !msg); }
+
+  /* ---------- หน้า Cutting Dept ---------- */
+  function range(r){
+    const t = new Date(), f = new Date(t);
+    if (r === '7d') f.setDate(t.getDate() - 6);
+    if (r === 'month') f.setDate(1);
+    $('cutFrom').value = iso(f); $('cutTo').value = iso(t);
+    document.querySelectorAll('[data-cut-range]').forEach(b => b.classList.toggle('on', b.getAttribute('data-cut-range') === r));
+    return load();
+  }
+  function custom(){
+    document.querySelectorAll('[data-cut-range]').forEach(b => b.classList.remove('on'));
+    return load();
+  }
+  async function load(){
+    if (!ready()){ err('ยังไม่ได้ตั้งค่า CUTTING_API_URL (URL ของ Apps Script ชีตแผนกตัด)'); return; }
+    const from = $('cutFrom').value, to = $('cutTo').value;
+    $('cutUpdated').textContent = 'กำลังโหลด...';
+    try{
+      data = await fetchDash(from, to);
+      err('');
+      render();
+      $('cutUpdated').textContent = `ช่วง ${dmy(from)} – ${dmy(to)} · อัปเดต ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+    }catch(e){
+      err('โหลดข้อมูลแผนกตัดไม่ได้ ตรวจเน็ตหรือ CUTTING_API_URL แล้วลองใหม่');
+      $('cutUpdated').textContent = '';
+    }
+  }
+  function render(){
+    $('cutKCut').textContent = fmt(data.daily.reduce((a, d) => a + n(d.A) + n(d.B) + n(d.other), 0));
+    $('cutKEmb').textContent = fmt(data.send.reduce((a, s) => a + n(s.emb), 0));
+    $('cutKScr').textContent = fmt(data.send.reduce((a, s) => a + n(s.scr), 0));
+    $('cutKLot').textContent = fmt(data.lots.filter(l => n(l.cutRange) > 0).length);
+    renderChart(); renderLots(); renderSend();
+  }
+
+  // กราฟแท่ง 1 ชุดข้อมูล (ยอดรวมต่อวัน) · tooltip แยกโต๊ะ A / B
+  function renderChart(){
+    const svg = $('cutChart'), tip = $('cutTip');
+    if (!svg || !data) return;
+    const map = {}; data.daily.forEach(d => map[d.date] = d);
+    const days = [], f = new Date($('cutFrom').value + 'T00:00:00'), t = new Date($('cutTo').value + 'T00:00:00');
+    for (let d = new Date(f); d <= t && days.length < 62; d.setDate(d.getDate() + 1)){
+      const k = iso(d), v = map[k] || {};
+      days.push({ date: k, A: n(v.A), B: n(v.B), total: n(v.A) + n(v.B) + n(v.other) });
+    }
+    const W = svg.clientWidth || 800, H = 240, pl = 48, pr = 8, pt = 12, pb = 28, ph = H - pt - pb;
+    const max = Math.max(1, ...days.map(d => d.total));
+    const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
+    const cw = (W - pl - pr) / Math.max(days.length, 1), bw = Math.max(4, Math.min(32, cw * 0.6));
+    const y = v => pt + ph * (1 - v / top);
+    let g = '';
+    for (let i = 0; i <= 4; i++){
+      const v = top * i / 4, yy = y(v);
+      g += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".55">${fmt(v)}</text>`;
+    }
+    const every = Math.ceil(days.length / 10);
+    days.forEach((d, i) => {
+      const cx = pl + cw * i + cw / 2, x0 = cx - bw / 2, x1 = cx + bw / 2;
+      if (d.total > 0){
+        const yy = Math.min(y(d.total), H - pb - 2), r = Math.min(4, bw / 2, H - pb - yy);
+        g += `<path class="cut-bar" d="M${x0},${H - pb} V${yy + r} Q${x0},${yy} ${x0 + r},${yy} H${x1 - r} Q${x1},${yy} ${x1},${yy + r} V${H - pb} Z"/>`;
+      }
+      g += `<rect data-i="${i}" x="${pl + cw * i}" y="${pt}" width="${cw}" height="${ph}" fill="transparent"/>`;
+      if (i % every === 0) g += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".55">${d.date.slice(8)}/${d.date.slice(5, 7)}</text>`;
+    });
+    if (!days.some(d => d.total > 0)) g += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity=".45">ยังไม่มียอดตัดในช่วงนี้</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.color = 'inherit';
+    svg.innerHTML = g;
+    svg.querySelectorAll('rect[data-i]').forEach(el => {
+      const showIt = () => {
+        const d = days[+el.getAttribute('data-i')];
+        tip.innerHTML = `<b>${dmy(d.date)}</b><br>รวม ${fmt(d.total)} ตัว<br>โต๊ะ A ${fmt(d.A)} · โต๊ะ B ${fmt(d.B)}`;
+        tip.style.left = Math.min(Math.max(+el.getAttribute('x') + cw / 2, 80), W - 80) + 'px';
+        tip.style.top = (y(d.total) - 6) + 'px';
+        tip.style.display = 'block';
+      };
+      el.addEventListener('mouseenter', showIt);
+      el.addEventListener('touchstart', showIt, { passive: true });
+      el.addEventListener('mouseleave', () => tip.style.display = 'none');
+    });
+  }
+
+  function renderLots(){
+    if (!data) return;
+    const q = ($('cutQ').value || '').trim().toUpperCase();
+    const rows = data.lots.filter(l => !q || (l.lot + ' ' + l.model + ' ' + l.order).toUpperCase().indexOf(q) >= 0);
+    $('cutLotBody').innerHTML = rows.length ? rows.map(l => {
+      let prog = '<span class="cut-pill">ไม่มียอดสั่ง</span>';
+      if (n(l.orderQty) > 0){
+        const p = Math.round(n(l.cutAll) / n(l.orderQty) * 100);
+        const pill = p > 100 ? `<span class="cut-pill over">เกิน ${p}%</span>` : p === 100 ? '<span class="cut-pill done">ครบ 100%</span>' : `<span class="cut-pill">${p}%</span>`;
+        prog = `<span class="cut-prog" aria-hidden="true"><span style="width:${Math.min(p, 100)}%"></span></span>${pill}`;
+      }
+      return `<tr><td class="lot">${esc(l.lot)}</td><td>${esc(l.model || '-')}</td><td>${esc(l.order || '-')}</td>
+        <td class="num">${fmt(l.cutRange)}</td><td class="num">${fmt(l.cutAll)}</td><td class="num">${n(l.orderQty) ? fmt(l.orderQty) : '-'}</td>
+        <td>${prog}</td><td class="num">${fmt(l.emb)}</td><td class="num">${fmt(l.scr)}</td><td>${dmy(l.last)}</td></tr>`;
+    }).join('') : '<tr><td colspan="10" class="text-center text-slate-400 py-6">ไม่มีข้อมูล</td></tr>';
+  }
+  function renderSend(){
+    $('cutSendBody').innerHTML = data.send.length ? data.send.map(s =>
+      `<tr><td>${dmy(s.date)}</td><td class="lot">${esc(s.lot)}</td><td>${esc(s.model || '-')}</td><td>${esc(s.order || '-')}</td>
+       <td class="num">${n(s.emb) ? fmt(s.emb) : '-'}</td><td class="num">${n(s.scr) ? fmt(s.scr) : '-'}</td><td>${esc(s.by || '-')}</td></tr>`
+    ).join('') : '<tr><td colspan="7" class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</td></tr>';
+  }
+
+  function enter(){
+    if (!bound){
+      bound = true;
+      window.addEventListener('resize', () => { if (data && !document.querySelector('.shell[data-view="cutting"]').classList.contains('hide')) renderChart(); });
+      setInterval(() => { if (!document.querySelector('.shell[data-view="cutting"]').classList.contains('hide')) load(); }, 5 * 60 * 1000);
+    }
+    if (!$('cutFrom').value) range('today'); else load();
+  }
+
+  /* ---------- ช่อง Cutting ในการ์ด LOT (หน้าค้นหา) ---------- */
+  // ยอดตัดสะสมทุกวันต่อ LOT · เก็บไว้ 5 นาที
+  function ensureLots(){
+    if (!ready()) return Promise.resolve(null);
+    if (allLots && Date.now() - allAt < 5 * 60 * 1000) return Promise.resolve(allLots);
+    if (!allPromise){
+      allPromise = fetchDash('', '').then(j => {
+        allLots = {}; j.lots.forEach(l => allLots[String(l.lot).toUpperCase()] = l); allAt = Date.now();
+        return allLots;
+      }).catch(() => allLots).finally(() => { allPromise = null; });
+    }
+    return allPromise;
+  }
+  function step(lot){
+    const l = allLots && allLots[String(lot || '').toUpperCase()];
+    return l && n(l.cutAll) > 0 ? { total: n(l.cutAll), first: l.first || l.last, last: l.last } : null;
+  }
+
+  return { enter, range, custom, renderLots, ensureLots, step };
+})();
+
+/* =======================================================
    APP NAV — เมนูซ้าย + สลับหน้า (#sewing = Dashboard เดิม เป็นหน้าเริ่มต้น)
    ======================================================= */
 const F1Nav = (function(){
@@ -6108,6 +6349,7 @@ const F1Nav = (function(){
     if (view === 'sewing') setTimeout(() => window.dispatchEvent(new Event('resize')), 30);
     if (view === 'search' || view === 'plan') F1MH.enter(view, arg);
     if (view === 'oee') F1OEE.enter(arg);
+    if (view === 'cutting') F1Cut.enter();
     // motion ตอนสลับหน้า: หน้าค้นหา / แผน เล่นหลังข้อมูลขึ้น (ใน F1MH) · Dashboard เล่นเมื่อโหลดรอบแรกเสร็จแล้ว
     const node = document.querySelector('.shell[data-view="' + view + '"]');
     if (view === 'sewing'){ if (window.__f1DashReady) F1Motion.enter(node, { soft: true }); }
@@ -6205,7 +6447,7 @@ const F1MH = (function(){
   }
 
   /* ---------- หน้า: ค้นหารุ่นงาน / LOT (Process) ---------- */
-  // ตอนนี้มีข้อมูลแค่แผนกเย็บ (ยอดรายชั่วโมง) · Cutting / Washing / Finishing เป็นช่องรอข้อมูลแผนก
+  // ข้อมูลแผนกเย็บ (ยอดรายชั่วโมง) + Cutting (ยอดตัดสะสมจากชีตแผนกตัด) · Washing / Finishing ยังเป็นช่องรอข้อมูลแผนก
   const daysTo = s => Math.round((parseYmd(s) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
   function stepBox(title, step, po, emptyText, extra){
     const full = !!(step && po && step.total >= po);
@@ -6239,7 +6481,7 @@ const F1MH = (function(){
         <div class="flex flex-col items-end gap-1"><span class="text-[12px] font-bold px-3 py-1.5 rounded-full ${sewDone ? 'bg-emerald-100 text-emerald-700' : l.sew ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${sewDone ? 'เย็บครบแล้ว' : l.sew ? 'กำลังเย็บ' : 'ยังไม่เริ่มเย็บ'}</span>${due}</div>
       </div>
       <div class="pr-steps">
-        ${stepBox('Cutting', null, po, 'รอข้อมูลแผนก Cutting')}
+        ${stepBox('Cutting', F1Cut.step(l.lot), po, 'ยังไม่มียอดตัด')}
         ${stepBox('Sewing', l.sew, po, 'ยังไม่เริ่มเย็บ', sewExtra)}
         ${stepBox('Washing', null, po, 'รอข้อมูลแผนก Washing')}
         ${stepBox('Finishing', null, po, 'รอข้อมูลแผนก Finishing')}
@@ -6251,6 +6493,7 @@ const F1MH = (function(){
     const list = el('mhProcList'), hint = el('mhSearchHint');
     if (!data){ hint.textContent = 'กำลังโหลด...'; list.innerHTML = ''; await load(); }
     if (!data){ hint.textContent = ''; list.innerHTML = msgCard(loadError, 'warn'); return; }
+    await F1Cut.ensureLots(); // ยอดตัดสะสม (ชีตแผนกตัด) สำหรับช่อง Cutting
     const lots = (data.lots || []).filter(l => l.sew || l.plan); // หน้านี้ใช้ข้อมูลแผนกเย็บ (ยอดเย็บ + แผนเย็บ)
     const q = el('mhSearchInput').value.trim().toUpperCase().replace(/\s+/g, '');
     if (!q){
