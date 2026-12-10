@@ -1800,13 +1800,13 @@
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="text-base font-bold text-slate-800">ความคืบหน้าราย LOT</p>
-          <p class="text-[12px] text-slate-500">ตัดสะสมทั้งหมด เทียบยอดสั่งใน Master_LOT ของชีตแผนกตัด</p>
+          <p class="text-[12px] text-slate-500">ตัดสะสมทั้งหมด เทียบยอด Order ใน Master_LOT ของชีตแผนกตัด</p>
         </div>
-        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 240px" placeholder="ค้นหา LOT / Model / Order" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
+        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 240px" placeholder="ค้นหา LOT / Model" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
       </div>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
-          <thead><tr><th>LOT</th><th>Model</th><th>Order</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">ยอดสั่ง</th><th>ความคืบหน้า</th><th class="num">ส่งปัก</th><th class="num">ส่งสกรีน</th><th>ตัดล่าสุด</th></tr></thead>
+          <thead><tr><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">Order</th><th>ความคืบหน้า</th><th class="num">ส่งปัก</th><th class="num">ส่งสกรีน</th><th>ตัดล่าสุด</th></tr></thead>
           <tbody id="cutLotBody"><tr><td colspan="10" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
@@ -1816,7 +1816,7 @@
       <p class="text-base font-bold text-slate-800">รายการส่งปัก / สกรีน</p>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
-          <thead><tr><th>วันที่</th><th>LOT</th><th>Model</th><th>Order</th><th class="num">ปัก</th><th class="num">สกรีน</th><th>ผู้กรอก</th></tr></thead>
+          <thead><tr><th>วันที่</th><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ปัก</th><th class="num">สกรีน</th><th>ผู้กรอก</th></tr></thead>
           <tbody id="cutSendBody"><tr><td colspan="7" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
@@ -6151,7 +6151,7 @@ const F1Cut = (function(){
   const $ = id => document.getElementById(id);
   const ready = () => typeof CUTTING_API_URL === 'string' && CUTTING_API_URL.indexOf('http') === 0;
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const dmy = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '-';
+  const dmy = s => !s ? '-' : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : String(s);
   const n = v => Number(v) || 0;
 
   async function fetchDash(from, to){
@@ -6248,22 +6248,22 @@ const F1Cut = (function(){
   function renderLots(){
     if (!data) return;
     const q = ($('cutQ').value || '').trim().toUpperCase();
-    const rows = data.lots.filter(l => !q || (l.lot + ' ' + l.model + ' ' + l.order).toUpperCase().indexOf(q) >= 0);
+    const rows = data.lots.filter(l => !q || (l.lot + ' ' + l.model).toUpperCase().indexOf(q) >= 0);
     $('cutLotBody').innerHTML = rows.length ? rows.map(l => {
-      let prog = '<span class="cut-pill">ไม่มียอดสั่ง</span>';
+      let prog = '<span class="cut-pill">ไม่มียอด Order</span>';
       if (n(l.orderQty) > 0){
         const p = Math.round(n(l.cutAll) / n(l.orderQty) * 100);
         const pill = p > 100 ? `<span class="cut-pill over">เกิน ${p}%</span>` : p === 100 ? '<span class="cut-pill done">ครบ 100%</span>' : `<span class="cut-pill">${p}%</span>`;
         prog = `<span class="cut-prog" aria-hidden="true"><span style="width:${Math.min(p, 100)}%"></span></span>${pill}`;
       }
-      return `<tr><td class="lot">${esc(l.lot)}</td><td>${esc(l.model || '-')}</td><td>${esc(l.order || '-')}</td>
+      return `<tr><td class="lot">${esc(l.lot)}</td><td>${esc(l.model || '-')}</td><td>${dmy(l.shipment)}</td>
         <td class="num">${fmt(l.cutRange)}</td><td class="num">${fmt(l.cutAll)}</td><td class="num">${n(l.orderQty) ? fmt(l.orderQty) : '-'}</td>
         <td>${prog}</td><td class="num">${fmt(l.emb)}</td><td class="num">${fmt(l.scr)}</td><td>${dmy(l.last)}</td></tr>`;
     }).join('') : '<tr><td colspan="10" class="text-center text-slate-400 py-6">ไม่มีข้อมูล</td></tr>';
   }
   function renderSend(){
     $('cutSendBody').innerHTML = data.send.length ? data.send.map(s =>
-      `<tr><td>${dmy(s.date)}</td><td class="lot">${esc(s.lot)}</td><td>${esc(s.model || '-')}</td><td>${esc(s.order || '-')}</td>
+      `<tr><td>${dmy(s.date)}</td><td class="lot">${esc(s.lot)}</td><td>${esc(s.model || '-')}</td><td>${dmy(s.shipment)}</td>
        <td class="num">${n(s.emb) ? fmt(s.emb) : '-'}</td><td class="num">${n(s.scr) ? fmt(s.scr) : '-'}</td><td>${esc(s.by || '-')}</td></tr>`
     ).join('') : '<tr><td colspan="7" class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</td></tr>';
   }
