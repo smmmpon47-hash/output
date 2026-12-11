@@ -1750,6 +1750,31 @@
     .cut-pill{ font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; background:#F1F5F9; color:#475569; }
     .cut-pill.done{ background:#D1FAE5; color:#047857; }
     .cut-pill.over{ background:#FFE4E6; color:#BE123C; }
+    .cut-day{ border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; background:rgba(255,255,255,.6); }
+    .cut-day-h{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; padding:10px 14px; background:#F8FAFC; border-bottom:1px solid #E2E8F0; }
+    .cut-day-h b{ font-size:15px; color:#0F172A; }
+    .cut-day-h span{ font-size:13px; font-weight:700; color:#475569; }
+    .cut-cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+    .cut-col{ padding:10px 14px 12px; min-width:0; }
+    .cut-col + .cut-col{ border-left:1px solid #F1F5F9; }
+    .cut-col-h{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+    .cut-tag{ font-size:12px; font-weight:800; border-radius:8px; padding:3px 10px; background:#EEF2FF; color:#3730A3; }
+    .cut-tag.b{ background:#ECFEFF; color:#155E75; }
+    .cut-tag.emb{ background:#FEF3C7; color:#92400E; }
+    .cut-tag.scr{ background:#FCE7F3; color:#9D174D; }
+    .cut-col-sum{ font-size:13px; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums; }
+    .cut-item{ display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px dashed #E2E8F0; }
+    .cut-item:first-of-type{ border-top:0; }
+    .cut-item .m{ font-weight:700; color:#0F172A; font-size:14px; }
+    .cut-item .s{ font-size:12px; color:#64748B; }
+    .cut-item .q{ font-weight:800; color:#0F172A; font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .cut-note{ margin-top:3px; font-size:12px; font-weight:600; color:#92400E; background:#FFFBEB; border-radius:6px; padding:2px 7px; display:inline-block; }
+    .cut-none{ font-size:13px; color:#94A3B8; padding:6px 0; }
+    html.dark .cut-day{ background:var(--d-card2); border-color:var(--d-line2); }
+    html.dark .cut-day-h{ background:transparent; border-color:var(--d-line2); }
+    html.dark .cut-day-h b, html.dark .cut-item .m, html.dark .cut-item .q, html.dark .cut-col-sum{ color:#F1F5F9; }
+    html.dark .cut-col + .cut-col, html.dark .cut-item{ border-color:var(--d-line2); }
+    html.dark .cut-note{ background:rgba(245,158,11,.15); color:#FCD34D; }
     .cut-tip{ position:absolute; pointer-events:none; background:#0F172A; color:#fff; border-radius:10px; padding:8px 10px; font-size:12px; line-height:1.5; white-space:nowrap; display:none; transform:translate(-50%,-100%); z-index:5; }
     html.dark .cut-chips{ background:var(--d-card2); }
     html.dark .cut-chip.on{ background:#2A2416; color:#D6B97B; box-shadow:none; }
@@ -1788,12 +1813,15 @@
     </div>
 
     <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">ยอดตัดรายวัน</p>
-      <p class="text-[12px] text-slate-500">ชี้หรือแตะที่แท่งเพื่อดูยอดแยกโต๊ะ A / B</p>
-      <div class="relative mt-2" id="cutChartBox">
-        <svg id="cutChart" role="img" aria-label="กราฟแท่งยอดตัดรายวัน" style="display:block;width:100%;height:240px"></svg>
-        <div class="cut-tip" id="cutTip"></div>
-      </div>
+      <p class="text-base font-bold text-slate-800">ตัดรุ่นอะไรไปบ้าง</p>
+      <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด พร้อมหมายเหตุที่กรอกมา</p>
+      <div id="cutDays" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">ส่งปัก / สกรีน ไปที่ไหน</p>
+      <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้านที่ส่ง</p>
+      <div id="cutSends" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
     <div class="card soft p-5">
@@ -1812,15 +1840,6 @@
       </div>
     </div>
 
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">รายการส่งปัก / สกรีน</p>
-      <div class="overflow-x-auto mt-3">
-        <table class="cut-tbl">
-          <thead><tr><th>วันที่</th><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ปัก</th><th>ร้านปัก</th><th class="num">สกรีน</th><th>ร้านสกรีน</th><th>ผู้กรอก</th></tr></thead>
-          <tbody id="cutSendBody"><tr><td colspan="9" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
   </div>
 </div>
 
@@ -6194,55 +6213,30 @@ const F1Cut = (function(){
     $('cutKEmb').textContent = fmt(data.send.reduce((a, s) => a + n(s.emb), 0));
     $('cutKScr').textContent = fmt(data.send.reduce((a, s) => a + n(s.scr), 0));
     $('cutKLot').textContent = fmt(data.lots.filter(l => n(l.cutRange) > 0).length);
-    renderChart(); renderLots(); renderSend();
+    renderDays(); renderLots(); renderSend();
   }
 
-  // กราฟแท่ง 1 ชุดข้อมูล (ยอดรวมต่อวัน) · tooltip แยกโต๊ะ A / B
-  function renderChart(){
-    const svg = $('cutChart'), tip = $('cutTip');
-    if (!svg || !data) return;
-    const map = {}; data.daily.forEach(d => map[d.date] = d);
-    const days = [], f = new Date($('cutFrom').value + 'T00:00:00'), t = new Date($('cutTo').value + 'T00:00:00');
-    for (let d = new Date(f); d <= t && days.length < 62; d.setDate(d.getDate() + 1)){
-      const k = iso(d), v = map[k] || {};
-      days.push({ date: k, A: n(v.A), B: n(v.B), total: n(v.A) + n(v.B) + n(v.other) });
-    }
-    const W = svg.clientWidth || 800, H = 240, pl = 48, pr = 8, pt = 12, pb = 28, ph = H - pt - pb;
-    const max = Math.max(1, ...days.map(d => d.total));
-    const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
-    const cw = (W - pl - pr) / Math.max(days.length, 1), bw = Math.max(4, Math.min(32, cw * 0.6));
-    const y = v => pt + ph * (1 - v / top);
-    let g = '';
-    for (let i = 0; i <= 4; i++){
-      const v = top * i / 4, yy = y(v);
-      g += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".55">${fmt(v)}</text>`;
-    }
-    const every = Math.ceil(days.length / 10);
-    days.forEach((d, i) => {
-      const cx = pl + cw * i + cw / 2, x0 = cx - bw / 2, x1 = cx + bw / 2;
-      if (d.total > 0){
-        const yy = Math.min(y(d.total), H - pb - 2), r = Math.min(4, bw / 2, H - pb - yy);
-        g += `<path class="cut-bar" d="M${x0},${H - pb} V${yy + r} Q${x0},${yy} ${x0 + r},${yy} H${x1 - r} Q${x1},${yy} ${x1},${yy + r} V${H - pb} Z"/>`;
-      }
-      g += `<rect data-i="${i}" x="${pl + cw * i}" y="${pt}" width="${cw}" height="${ph}" fill="transparent"/>`;
-      if (i % every === 0) g += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".55">${d.date.slice(8)}/${d.date.slice(5, 7)}</text>`;
-    });
-    if (!days.some(d => d.total > 0)) g += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="currentColor" fill-opacity=".45">ยังไม่มียอดตัดในช่วงนี้</text>`;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.style.color = 'inherit';
-    svg.innerHTML = g;
-    svg.querySelectorAll('rect[data-i]').forEach(el => {
-      const showIt = () => {
-        const d = days[+el.getAttribute('data-i')];
-        tip.innerHTML = `<b>${dmy(d.date)}</b><br>รวม ${fmt(d.total)} ตัว<br>โต๊ะ A ${fmt(d.A)} · โต๊ะ B ${fmt(d.B)}`;
-        tip.style.left = Math.min(Math.max(+el.getAttribute('x') + cw / 2, 80), W - 80) + 'px';
-        tip.style.top = (y(d.total) - 6) + 'px';
-        tip.style.display = 'block';
-      };
-      el.addEventListener('mouseenter', showIt);
-      el.addEventListener('touchstart', showIt, { passive: true });
-      el.addEventListener('mouseleave', () => tip.style.display = 'none');
-    });
+  const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
+  const itemHtml = (x, qty) => `<div class="cut-item"><div style="min-width:0"><div class="m">${esc(x.model || '-')}</div>
+      <div class="s">LOT ${esc(x.lot)}${x.shipment ? ' · Ship ' + dmy(x.shipment) : ''}${x.by ? ' · ' + esc(x.by) : ''}</div>
+      ${x.note ? `<div class="cut-note">${esc(x.note)}</div>` : ''}</div><div class="q">${fmt(qty)}</div></div>`;
+  const colHtml = (tagCls, label, items, qtyOf) => {
+    const sum = items.reduce((a, x) => a + n(qtyOf(x)), 0);
+    return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag ${tagCls}">${esc(label)}</span><span class="cut-col-sum">${items.length ? fmt(sum) + ' ตัว' : ''}</span></div>
+      ${items.length ? items.map(x => itemHtml(x, qtyOf(x))).join('') : '<div class="cut-none">ไม่มี</div>'}</div>`;
+  };
+
+  // ตัดรุ่นอะไรไป: วัน → โต๊ะ A / B
+  function renderDays(){
+    const box = $('cutDays');
+    if (!Array.isArray(data.cuts)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่แล้ว Deploy เป็น New version</p>'; return; }
+    if (!data.cuts.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มียอดตัดในช่วงนี้</p>'; return; }
+    box.innerHTML = byDate(data.cuts).map(([d, rows]) => {
+      const tables = ['A', 'B'].concat(Array.from(new Set(rows.map(r => r.table))).filter(t => t !== 'A' && t !== 'B'));
+      const total = rows.reduce((a, r) => a + n(r.qty), 0);
+      return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>ตัดรวม ${fmt(total)} ตัว · ${new Set(rows.map(r => r.lot)).size} LOT</span></div>
+        <div class="cut-cols">${tables.map(t => colHtml(t === 'B' ? 'b' : '', 'โต๊ะ ' + (t || '-'), rows.filter(r => r.table === t), r => r.qty)).join('')}</div></div>`;
+    }).join('');
   }
 
   function renderLots(){
@@ -6261,17 +6255,26 @@ const F1Cut = (function(){
         <td>${prog}</td><td class="num">${fmt(l.emb)}</td><td class="num">${fmt(l.scr)}</td><td>${dmy(l.last)}</td></tr>`;
     }).join('') : '<tr><td colspan="10" class="text-center text-slate-400 py-6">ไม่มีข้อมูล</td></tr>';
   }
+  // ส่งปัก / สกรีน: วัน → งาน + ร้าน
   function renderSend(){
-    $('cutSendBody').innerHTML = data.send.length ? data.send.map(s =>
-      `<tr><td>${dmy(s.date)}</td><td class="lot">${esc(s.lot)}</td><td>${esc(s.model || '-')}</td><td>${dmy(s.shipment)}</td>
-       <td class="num">${n(s.emb) ? fmt(s.emb) : '-'}</td><td>${n(s.emb) ? esc(s.embVendor || '-') : ''}</td><td class="num">${n(s.scr) ? fmt(s.scr) : '-'}</td><td>${n(s.scr) ? esc(s.scrVendor || '-') : ''}</td><td>${esc(s.by || '-')}</td></tr>`
-    ).join('') : '<tr><td colspan="9" class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</td></tr>';
+    const box = $('cutSends');
+    if (!data.send.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</p>'; return; }
+    box.innerHTML = byDate(data.send).map(([d, rows]) => {
+      const groups = {};
+      rows.forEach(r => {
+        if (n(r.emb)) (groups['ปัก|' + (r.embVendor || 'ไม่ระบุร้าน')] = groups['ปัก|' + (r.embVendor || 'ไม่ระบุร้าน')] || []).push(Object.assign({}, r, { q: n(r.emb) }));
+        if (n(r.scr)) (groups['สกรีน|' + (r.scrVendor || 'ไม่ระบุร้าน')] = groups['สกรีน|' + (r.scrVendor || 'ไม่ระบุร้าน')] || []).push(Object.assign({}, r, { q: n(r.scr) }));
+      });
+      const keys = Object.keys(groups).sort();
+      const emb = rows.reduce((a, r) => a + n(r.emb), 0), scr = rows.reduce((a, r) => a + n(r.scr), 0);
+      return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>ปัก ${fmt(emb)} · สกรีน ${fmt(scr)} ตัว</span></div>
+        <div class="cut-cols">${keys.map(k => { const [job, shop] = k.split('|'); return colHtml(job === 'ปัก' ? 'emb' : 'scr', job + ' · ' + shop, groups[k], x => x.q); }).join('')}</div></div>`;
+    }).join('');
   }
 
   function enter(){
     if (!bound){
       bound = true;
-      window.addEventListener('resize', () => { if (data && !document.querySelector('.shell[data-view="cutting"]').classList.contains('hide')) renderChart(); });
       setInterval(() => { if (!document.querySelector('.shell[data-view="cutting"]').classList.contains('hide')) load(); }, 5 * 60 * 1000);
     }
     if (!$('cutFrom').value) range('today'); else load();
