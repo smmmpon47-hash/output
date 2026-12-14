@@ -1734,6 +1734,15 @@
 </div>
 
 <div class="shell app-view hide px-3 md:px-6 pt-4 md:pt-6" data-view="cutting">
+  <div class="cut-modal" id="cutModal" hidden onclick="if(event.target===this)F1Cut.closeLot()">
+    <div class="cut-sheet" role="dialog" aria-modal="true" aria-labelledby="cutMTitle">
+      <div class="flex items-start justify-between gap-3">
+        <div><p class="text-[12px] font-bold text-slate-500" id="cutMLot">LOT</p><p class="text-xl font-extrabold text-slate-800" id="cutMTitle">-</p></div>
+        <button type="button" onclick="F1Cut.closeLot()" class="h-10 px-4 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold" aria-label="ปิด">ปิด</button>
+      </div>
+      <div id="cutMBody"><p class="text-center text-slate-400 py-8">กำลังโหลด...</p></div>
+    </div>
+  </div>
   <style>
     .cut-chips{ display:inline-grid; grid-template-columns:repeat(3,auto); gap:4px; background:#EEF2F7; border-radius:14px; padding:4px; }
     .cut-chip{ border:0; background:transparent; color:#64748B; font-size:13px; font-weight:700; padding:0 14px; min-height:36px; border-radius:11px; cursor:pointer; }
@@ -1770,6 +1779,26 @@
     .cut-item .q{ font-weight:800; color:#0F172A; font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .cut-note{ margin-top:3px; font-size:12px; font-weight:600; color:#92400E; background:#FFFBEB; border-radius:6px; padding:2px 7px; display:inline-block; }
     .cut-none{ font-size:13px; color:#94A3B8; padding:6px 0; }
+    button.cut-item{ width:100%; text-align:left; background:transparent; border-left:0; border-right:0; border-bottom:0; font:inherit; cursor:pointer; border-radius:10px; padding:8px 6px; margin:0 -6px; width:calc(100% + 12px); }
+    button.cut-item:hover{ background:#EEF2FF; }
+    .cut-start{ font-size:11px; font-weight:800; color:#3730A3; background:#E0E7FF; border-radius:6px; padding:1px 7px; margin-left:6px; white-space:nowrap; }
+    .cut-go{ color:#94A3B8; margin-left:6px; }
+    #cutLotBody tr{ cursor:pointer; } #cutLotBody tr:hover td{ background:#EEF2FF; }
+    .cut-modal{ position:fixed; inset:0; z-index:80; background:rgba(15,23,42,.45); display:flex; align-items:flex-end; justify-content:center; padding:16px; }
+    .cut-modal[hidden]{ display:none; }
+    .cut-sheet{ background:#fff; width:100%; max-width:560px; max-height:88vh; overflow:auto; border-radius:22px; padding:20px; box-shadow:0 30px 60px rgba(15,23,42,.35); }
+    @media (min-width:640px){ .cut-modal{ align-items:center; } }
+    .cut-facts{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; }
+    .cut-fact{ background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:8px 12px; }
+    .cut-fact p{ margin:0; } .cut-fact .k{ font-size:11px; font-weight:700; color:#64748B; } .cut-fact .v{ font-size:17px; font-weight:800; color:#0F172A; }
+    .cut-fact.hl{ background:#EEF2FF; border-color:#C7D2FE; } .cut-fact.hl .v{ color:#3730A3; }
+    .cut-tl{ list-style:none; margin:8px 0 0; padding:0; }
+    .cut-tl li{ display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px dashed #E2E8F0; }
+    .cut-tl li:first-child{ border-top:0; }
+    .cut-tl .d{ font-weight:800; color:#0F172A; font-size:14px; } .cut-tl .x{ font-size:12px; color:#64748B; } .cut-tl .q{ font-weight:800; font-size:15px; color:#0F172A; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    html.dark .cut-sheet{ background:var(--d-card); color:#E2E8F0; }
+    html.dark .cut-fact{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-fact .v, html.dark .cut-tl .d, html.dark .cut-tl .q{ color:#F1F5F9; }
+    html.dark button.cut-item:hover, html.dark #cutLotBody tr:hover td{ background:var(--d-card2); }
     html.dark .cut-day{ background:var(--d-card2); border-color:var(--d-line2); }
     html.dark .cut-day-h{ background:transparent; border-color:var(--d-line2); }
     html.dark .cut-day-h b, html.dark .cut-item .m, html.dark .cut-item .q, html.dark .cut-col-sum{ color:#F1F5F9; }
@@ -1814,7 +1843,7 @@
 
     <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">ตัดรุ่นอะไรไปบ้าง</p>
-      <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด พร้อมหมายเหตุที่กรอกมา</p>
+      <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด · แตะที่รุ่นเพื่อดูว่าเริ่มตัดวันไหนและประวัติทั้งหมด</p>
       <div id="cutDays" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
@@ -6166,7 +6195,7 @@ if (typeof renderDashboardPayload === 'function'){
    หน้า #cutting + ช่อง Cutting ในการ์ด LOT ของหน้าค้นหา
    ======================================================= */
 const F1Cut = (function(){
-  let data = null, allLots = null, allAt = 0, allPromise = null, bound = false;
+  let data = null, allData = null, allLots = null, allAt = 0, allPromise = null, bound = false;
   const $ = id => document.getElementById(id);
   const ready = () => typeof CUTTING_API_URL === 'string' && CUTTING_API_URL.indexOf('http') === 0;
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -6217,9 +6246,12 @@ const F1Cut = (function(){
   }
 
   const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
-  const itemHtml = (x, qty) => `<div class="cut-item"><div style="min-width:0"><div class="m">${esc(x.model || '-')}</div>
+  const lotOf = lot => (data && data.lots || []).find(l => l.lot === lot) || {};
+  const dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '-';
+  const itemHtml = (x, qty) => { const L = lotOf(x.lot);
+    return `<button type="button" class="cut-item" data-cut-lot="${esc(x.lot)}"><div style="min-width:0"><div class="m">${esc(x.model || '-')}${L.first ? `<span class="cut-start">เริ่มตัด ${dm(L.first)}</span>` : ''}</div>
       <div class="s">LOT ${esc(x.lot)}${x.shipment ? ' · Ship ' + dmy(x.shipment) : ''}${x.by ? ' · ' + esc(x.by) : ''}</div>
-      ${x.note ? `<div class="cut-note">${esc(x.note)}</div>` : ''}</div><div class="q">${fmt(qty)}</div></div>`;
+      ${x.note ? `<div class="cut-note">${esc(x.note)}</div>` : ''}</div><div class="q">${fmt(qty)}<span class="cut-go" aria-hidden="true">›</span></div></button>`; };
   const colHtml = (tagCls, label, items, qtyOf) => {
     const sum = items.reduce((a, x) => a + n(qtyOf(x)), 0);
     return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag ${tagCls}">${esc(label)}</span><span class="cut-col-sum">${items.length ? fmt(sum) + ' ตัว' : ''}</span></div>
@@ -6250,7 +6282,7 @@ const F1Cut = (function(){
         const pill = p > 100 ? `<span class="cut-pill over">เกิน ${p}%</span>` : p === 100 ? '<span class="cut-pill done">ครบ 100%</span>' : `<span class="cut-pill">${p}%</span>`;
         prog = `<span class="cut-prog" aria-hidden="true"><span style="width:${Math.min(p, 100)}%"></span></span>${pill}`;
       }
-      return `<tr><td class="lot">${esc(l.lot)}</td><td>${esc(l.model || '-')}</td><td>${dmy(l.shipment)}</td>
+      return `<tr data-cut-lot="${esc(l.lot)}"><td class="lot">${esc(l.lot)}</td><td>${esc(l.model || '-')}</td><td>${dmy(l.shipment)}</td>
         <td class="num">${fmt(l.cutRange)}</td><td class="num">${fmt(l.cutAll)}</td><td class="num">${n(l.orderQty) ? fmt(l.orderQty) : '-'}</td>
         <td>${prog}</td><td class="num">${fmt(l.emb)}</td><td class="num">${fmt(l.scr)}</td><td>${dmy(l.last)}</td></tr>`;
     }).join('') : '<tr><td colspan="10" class="text-center text-slate-400 py-6">ไม่มีข้อมูล</td></tr>';
@@ -6287,7 +6319,7 @@ const F1Cut = (function(){
     if (allLots && Date.now() - allAt < 5 * 60 * 1000) return Promise.resolve(allLots);
     if (!allPromise){
       allPromise = fetchDash('', '').then(j => {
-        allLots = {}; j.lots.forEach(l => allLots[String(l.lot).toUpperCase()] = l); allAt = Date.now();
+        allLots = {}; j.lots.forEach(l => allLots[String(l.lot).toUpperCase()] = l); allAt = Date.now(); allData = j;
         return allLots;
       }).catch(() => allLots).finally(() => { allPromise = null; });
     }
@@ -6298,7 +6330,41 @@ const F1Cut = (function(){
     return l && n(l.cutAll) > 0 ? { total: n(l.cutAll), first: l.first || l.last, last: l.last } : null;
   }
 
-  return { enter, range, custom, renderLots, ensureLots, step };
+  /* ---------- แตะ LOT → ประวัติทั้งหมดของ LOT ---------- */
+  async function openLot(lot){
+    const m = $('cutModal'); m.hidden = false;
+    $('cutMLot').textContent = 'LOT ' + lot; $('cutMTitle').textContent = (lotOf(lot).model) || '-';
+    $('cutMBody').innerHTML = '<p class="text-center text-slate-400 py-8">กำลังโหลดประวัติ...</p>';
+    allAt = 0; await ensureLots();
+    if (!allData){ $('cutMBody').innerHTML = '<p class="text-center text-amber-700 py-8">โหลดประวัติไม่ได้ ลองใหม่อีกครั้ง</p>'; return; }
+    const L = allData.lots.find(l => l.lot === lot) || { lot };
+    const cuts = (allData.cuts || []).filter(c => c.lot === lot).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+    const sends = allData.send.filter(x => x.lot === lot).sort((a, b) => a.date.localeCompare(b.date));
+    $('cutMTitle').textContent = L.model || '-';
+    const days = L.first && L.last ? Math.round((new Date(L.last) - new Date(L.first)) / 864e5) + 1 : 0;
+    const order = n(L.orderQty), done = n(L.cutAll), pct = order ? Math.round(done / order * 100) : 0;
+    const fact = (k, v, hl) => `<div class="cut-fact${hl ? ' hl' : ''}"><p class="k">${k}</p><p class="v">${v}</p></div>`;
+    let acc = 0;
+    $('cutMBody').innerHTML = `
+      <div class="cut-facts">
+        ${fact('เริ่มตัด', dmy(L.first), true)}${fact('ตัดล่าสุด', dmy(L.last) + (days ? ` <span class="text-xs text-slate-500">(${days} วัน)</span>` : ''))}
+        ${fact('ตัดแล้ว / Order', fmt(done) + ' / ' + (order ? fmt(order) : '-'))}${fact('ความคืบหน้า', order ? pct + '%' + (pct > 100 ? ` เกิน ${fmt(done - order)}` : pct === 100 ? ' ครบ' : ` เหลือ ${fmt(order - done)}`) : '-')}
+        ${fact('Shipment', dmy(L.shipment))}${fact('ส่งปัก / สกรีน', fmt(L.emb) + ' / ' + fmt(L.scr))}
+      </div>
+      <p class="text-base font-bold text-slate-800">ประวัติการตัด</p>
+      ${cuts.length ? `<ul class="cut-tl">${cuts.map(c => { acc += n(c.qty); return `<li><div><div class="d">${dmy(c.date)} · โต๊ะ ${esc(c.table || '-')}</div>
+        <div class="x">สะสม ${fmt(acc)}${order ? ' / ' + fmt(order) : ''}${c.by ? ' · ' + esc(c.by) : ''}</div>${c.note ? `<div class="cut-note">${esc(c.note)}</div>` : ''}</div><div class="q">+${fmt(c.qty)}</div></li>`; }).join('')}</ul>`
+        : '<p class="cut-none">ยังไม่มีการตัด</p>'}
+      <p class="text-base font-bold text-slate-800 mt-4">ประวัติส่งปัก / สกรีน</p>
+      ${sends.length ? `<ul class="cut-tl">${sends.map(x => [n(x.emb) ? `<li><div><div class="d">${dmy(x.date)} · ปัก · ${esc(x.embVendor || 'ไม่ระบุร้าน')}</div><div class="x">${esc(x.by || '')}</div></div><div class="q">${fmt(x.emb)}</div></li>` : '',
+        n(x.scr) ? `<li><div><div class="d">${dmy(x.date)} · สกรีน · ${esc(x.scrVendor || 'ไม่ระบุร้าน')}</div><div class="x">${esc(x.by || '')}</div></div><div class="q">${fmt(x.scr)}</div></li>` : ''].join('')).join('')}</ul>`
+        : '<p class="cut-none">ยังไม่มีการส่ง</p>'}`;
+  }
+  function closeLot(){ $('cutModal').hidden = true; }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cut-lot]'); if (t) openLot(t.getAttribute('data-cut-lot')); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cutModal') && !$('cutModal').hidden) closeLot(); });
+
+  return { enter, range, custom, renderLots, ensureLots, step, openLot, closeLot };
 })();
 
 /* =======================================================
