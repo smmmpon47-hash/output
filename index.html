@@ -1779,6 +1779,13 @@
     .cut-item .q{ font-weight:800; color:#0F172A; font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .cut-note{ margin-top:3px; font-size:12px; font-weight:600; color:#92400E; background:#FFFBEB; border-radius:6px; padding:2px 7px; display:inline-block; }
     .cut-none{ font-size:13px; color:#94A3B8; padding:6px 0; }
+    .cut-ltabs{ display:flex; gap:4px; margin-top:14px; border-bottom:1px solid #E2E8F0; overflow-x:auto; }
+    .cut-ltab{ display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:0; background:transparent; font-size:14px; font-weight:700; color:#64748B; cursor:pointer; white-space:nowrap; border-bottom:2.5px solid transparent; margin-bottom:-1px; }
+    .cut-ltab:hover{ color:#334155; }
+    .cut-ltab .c{ min-width:22px; height:20px; padding:0 7px; border-radius:999px; background:#F1F5F9; color:#475569; font-size:11.5px; font-weight:800; display:inline-grid; place-items:center; font-variant-numeric:tabular-nums; }
+    .cut-ltab.on{ color:#3730A3; border-bottom-color:#4F46E5; }
+    .cut-ltab.on .c{ background:#4F46E5; color:#fff; }
+    html.dark .cut-ltabs{ border-color:var(--d-line2); } html.dark .cut-ltab.on{ color:#D6B97B; border-bottom-color:#D6B97B; } html.dark .cut-ltab .c{ background:var(--d-card2); color:#CBD5E1; } html.dark .cut-ltab.on .c{ background:#D6B97B; color:#1A1A1A; }
     .cut-daynote{ border-top:1px solid #FDE68A; background:#FFFBEB; padding:10px 14px 12px; }
     .cut-daynote .h{ margin:0 0 6px; font-size:12px; font-weight:800; color:#92400E; }
     .cut-daynote .r{ display:flex; align-items:flex-start; gap:8px; padding:3px 0; font-size:14px; font-weight:600; color:#78350F; white-space:pre-line; }
@@ -1881,13 +1888,11 @@
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="text-base font-bold text-slate-800">ความคืบหน้าราย LOT</p>
-          <p class="text-[12px] text-slate-500">เรียง LOT ที่ตัดล่าสุดก่อน แสดง 5 รายการ · ค้นหาได้ทุก LOT · แตะแถวเพื่อดูประวัติ</p>
+          <p class="text-[12px] text-slate-500">เรียง LOT ที่ตัดล่าสุดก่อน · แตะแถวเพื่อดูประวัติ</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="cut-chips" role="group" aria-label="กรองสถานะ LOT" id="cutLotTabs" style="grid-template-columns:repeat(4,auto)"></div>
-          <input id="cutQ" type="search" class="mh-input" style="flex:0 1 240px" placeholder="ค้นหา LOT / Model" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
-        </div>
+        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 260px" placeholder="ค้นหา LOT / Model" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
       </div>
+      <div class="cut-ltabs" role="tablist" aria-label="กรองสถานะ LOT" id="cutLotTabs"></div>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
           <thead><tr><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">Order</th><th>ความคืบหน้า</th><th class="num">ส่งปัก</th><th class="num">ส่งสกรีน</th><th>ตัดล่าสุด</th></tr></thead>
@@ -6329,7 +6334,7 @@ const F1Cut = (function(){
     const q = ($('cutQ').value || '').trim().toUpperCase();
     const cnt = { all: data.lots.length, active: 0, wait: 0, done: 0 };
     data.lots.forEach(l => cnt[lotStatus(l)]++);
-    $('cutLotTabs').innerHTML = LOT_TABS.map(([k, t]) => `<button type="button" class="cut-chip${!q && lotTab === k ? ' on' : ''}" onclick="F1Cut.lotTab('${k}')">${t} ${cnt[k]}</button>`).join('');
+    $('cutLotTabs').innerHTML = LOT_TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${!q && lotTab === k}" class="cut-ltab${!q && lotTab === k ? ' on' : ''}" onclick="F1Cut.lotTab('${k}')">${t}<span class="c">${cnt[k]}</span></button>`).join('');
     const all = q ? data.lots.filter(l => (l.lot + ' ' + l.model).toUpperCase().indexOf(q) >= 0)
                   : data.lots.filter(l => lotTab === 'all' || lotStatus(l) === lotTab);
     const rows = q ? all : all.slice(0, lotShow);
