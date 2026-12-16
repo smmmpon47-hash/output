@@ -1826,14 +1826,33 @@
         <p class="text-sm text-slate-500 mt-1" id="cutUpdated">ยอดตัดจากหน้ากรอกแผนกตัด (กรอกวันละครั้งตอนเย็น)</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <div class="cut-chips" role="group" aria-label="ช่วงวันที่">
-          <button type="button" class="cut-chip on" data-cut-range="today" onclick="F1Cut.range('today')">วันนี้</button>
-          <button type="button" class="cut-chip" data-cut-range="7d" onclick="F1Cut.range('7d')">7 วัน</button>
-          <button type="button" class="cut-chip" data-cut-range="month" onclick="F1Cut.range('month')">เดือนนี้</button>
+        <div class="dp">
+          <input type="date" id="cutFrom" class="hide" tabindex="-1" aria-hidden="true">
+          <input type="date" id="cutTo" class="hide" tabindex="-1" aria-hidden="true">
+          <button type="button" id="cutDpBtn" class="dp-btn" onclick="F1CutDatePick.toggle()" aria-haspopup="dialog" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+            <span id="cutDpBtnText">วันนี้</span>
+            <svg class="dp-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div id="cutDpPop" class="dp-pop" role="dialog" aria-label="เลือกช่วงวันที่">
+            <p class="dp-title">เลือกช่วงวันที่</p>
+            <div class="dp-presets" id="cutDpPresets"></div>
+            <div class="dp-nav">
+              <button type="button" class="dp-arrow" onclick="F1CutDatePick.move(-1)" aria-label="เดือนก่อน"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <p id="cutDpMonth" class="dp-month">-</p>
+              <button type="button" class="dp-arrow" onclick="F1CutDatePick.move(1)" aria-label="เดือนถัดไป"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+            <div class="dp-week"><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span><span>อา</span></div>
+            <div id="cutDpGrid" class="dp-grid"></div>
+            <div class="dp-foot">
+              <p class="dp-range"><span>ช่วง</span> <b id="cutDpRange">-</b></p>
+              <div class="dp-actions">
+                <button type="button" class="dp-cancel" onclick="F1CutDatePick.close()">ยกเลิก</button>
+                <button type="button" id="cutDpApply" class="dp-apply" onclick="F1CutDatePick.apply()">ใช้งาน</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <input type="date" id="cutFrom" class="cut-date" aria-label="ตั้งแต่วันที่">
-        <input type="date" id="cutTo" class="cut-date" aria-label="ถึงวันที่">
-        <button type="button" onclick="F1Cut.custom()" class="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold">ดู</button>
       </div>
     </div>
 
@@ -5824,7 +5843,7 @@ main();
    ======================================================= */
 // ===== เลือกวันที่: ปฏิทินเลือกช่วง + ทางลัด =====
 // เขียนค่าลง #datePicker / #datePickerTo เดิมแล้วเรียก onDateChange() เหมือนตอนกรอกเอง
-const F1DatePick = (function(){
+function makeDatePick(cfg){
   const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   const TH_MF = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
   const PRESETS = [
@@ -5866,15 +5885,15 @@ const F1DatePick = (function(){
 
   // ปุ่มบนการ์ดให้ตรงกับค่าที่ใช้อยู่จริง
   function sync(){
-    const t = document.getElementById('dpBtnText'); if (!t) return;
-    const a = el('datePicker').value, b = el('datePickerTo').value;
+    const t = document.getElementById(cfg.ids.text); if (!t) return;
+    const [a, b] = cfg.get();
     t.textContent = label(a, b || a);
   }
 
   function render(){
     const today = getTodayStr();
     const lo = st.a, hi = st.b || (st.hover && st.hover >= st.a ? st.hover : '');
-    document.getElementById('dpMonth').textContent = `${TH_MF[st.m]} ${st.y}`;
+    document.getElementById(cfg.ids.month).textContent = `${TH_MF[st.m]} ${st.y}`;
     const first = new Date(st.y, st.m, 1);
     const start = addDays(iso(first), -((first.getDay() + 6) % 7));
     let html = '';
@@ -5889,7 +5908,7 @@ const F1DatePick = (function(){
       html += `<button type="button" class="${cls.join(' ')}" data-d="${s}"${s > today ? ' disabled' : ''}><i>${d.getDate()}</i></button>`;
       if (i === 34 && d.getMonth() !== st.m) break;   // เดือนที่ใช้แค่ 5 แถว ไม่ต้องมีแถวว่าง
     }
-    document.getElementById('dpGrid').innerHTML = html;
+    document.getElementById(cfg.ids.grid).innerHTML = html;
     const t = parse(today);
     pop.querySelector('.dp-arrow[aria-label="เดือนถัดไป"]').disabled = (st.y > t.getFullYear() || (st.y === t.getFullYear() && st.m >= t.getMonth()));
     const b = st.b || st.a;
@@ -5897,8 +5916,8 @@ const F1DatePick = (function(){
       const [pa, pb] = presetRange(p.dataset.k);
       p.classList.toggle('on', !!st.a && pa === st.a && pb === b);
     });
-    document.getElementById('dpRange').textContent = st.a ? label(st.a, b) : '-';
-    document.getElementById('dpApply').disabled = !st.a;
+    document.getElementById(cfg.ids.range).textContent = st.a ? label(st.a, b) : '-';
+    document.getElementById(cfg.ids.apply).disabled = !st.a;
   }
 
   function place(){
@@ -5912,8 +5931,9 @@ const F1DatePick = (function(){
   }
 
   function open(){
-    st.a = el('datePicker').value || getTodayStr();
-    st.b = el('datePickerTo').value || '';
+    const cur = cfg.get();
+    st.a = cur[0] || getTodayStr();
+    st.b = cur[1] || '';
     if (st.b === st.a) st.b = '';
     st.hover = '';
     const d = parse(st.b || st.a); st.y = d.getFullYear(); st.m = d.getMonth();
@@ -5943,20 +5963,21 @@ const F1DatePick = (function(){
   function apply(){
     if (!st.a) return;
     const a = st.a, b = st.b && st.b !== st.a ? st.b : '';
-    const changed = a !== el('datePicker').value || b !== el('datePickerTo').value;
+    const cur = cfg.get();
+    const changed = a !== cur[0] || b !== (cur[1] && cur[1] !== cur[0] ? cur[1] : '');
     close();
     if (!changed) return;
-    el('datePicker').value = a; el('datePickerTo').value = b;
-    onDateChange();
+    cfg.set(a, b);
+    sync();
   }
 
   function init(){
-    pop = document.getElementById('dpPop'); btn = document.getElementById('dpBtn');
+    pop = document.getElementById(cfg.ids.pop); btn = document.getElementById(cfg.ids.btn);
     if (!pop || !btn) return;
     document.body.appendChild(pop);   // ย้ายออกมาไว้ท้ายหน้า ไม่ให้การ์ดอื่นทับ/ตัดขอบ
     shade = document.createElement('div'); shade.className = 'dp-shade'; shade.onclick = close;
     document.body.appendChild(shade);
-    document.getElementById('dpPresets').innerHTML = PRESETS.map(([k, t]) => `<button type="button" class="dp-preset" data-k="${k}">${t}</button>`).join('');
+    document.getElementById(cfg.ids.presets).innerHTML = PRESETS.map(([k, t]) => `<button type="button" class="dp-preset" data-k="${k}">${t}</button>`).join('');
     pop.addEventListener('click', e => {
       const p = e.target.closest('.dp-preset');
       if (p){
@@ -5981,8 +6002,20 @@ const F1DatePick = (function(){
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  return (window.F1DatePick = { toggle, close, move, apply, sync });
-})();
+  return { toggle, close, move, apply, sync };
+}
+// แผนกเย็บ
+const F1DatePick = window.F1DatePick = makeDatePick({
+  ids: { btn:'dpBtn', text:'dpBtnText', pop:'dpPop', presets:'dpPresets', month:'dpMonth', grid:'dpGrid', range:'dpRange', apply:'dpApply' },
+  get: () => [el('datePicker').value, el('datePickerTo').value],
+  set: (a, b) => { el('datePicker').value = a; el('datePickerTo').value = b; onDateChange(); }
+});
+// แผนกตัด (ปฏิทินแบบเดียวกัน)
+const F1CutDatePick = window.F1CutDatePick = makeDatePick({
+  ids: { btn:'cutDpBtn', text:'cutDpBtnText', pop:'cutDpPop', presets:'cutDpPresets', month:'cutDpMonth', grid:'cutDpGrid', range:'cutDpRange', apply:'cutDpApply' },
+  get: () => { const a = el('cutFrom').value, b = el('cutTo').value; return [a, b && b !== a ? b : '']; },
+  set: (a, b) => { el('cutFrom').value = a; el('cutTo').value = b || a; F1Cut.custom(); }
+});
 
 const F1Motion = (function(){
   const SEL = '.card, .pr-step, .mh-run, .sew-tabs, .pg-title, .mh-strip';
@@ -6221,7 +6254,7 @@ const F1Cut = (function(){
     if (r === '7d') f.setDate(t.getDate() - 6);
     if (r === 'month') f.setDate(1);
     $('cutFrom').value = iso(f); $('cutTo').value = iso(t);
-    document.querySelectorAll('[data-cut-range]').forEach(b => b.classList.toggle('on', b.getAttribute('data-cut-range') === r));
+    if (window.F1CutDatePick) F1CutDatePick.sync();
     return load();
   }
   function custom(){
