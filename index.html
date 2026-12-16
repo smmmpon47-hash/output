@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<meta name="app-version" content="20261216-0935">
+<script>
+/* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
+(function(){
+  var mine = '20261216-0935';
+  function check(){
+    try {
+      fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+        var m = /name="app-version" content="([^"]+)"/.exec(t);
+        if (m && m[1] !== mine && sessionStorage.getItem('appv') !== m[1]){
+          sessionStorage.setItem('appv', m[1]);
+          location.replace(location.pathname + '?v=' + m[1] + location.hash);
+        }
+      }).catch(function(){});
+    } catch (e) {}
+  }
+  check(); setInterval(check, 5 * 60 * 1000);
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Production Dashboard</title>
