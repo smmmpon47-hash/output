@@ -1779,6 +1779,11 @@
     .cut-item .q{ font-weight:800; color:#0F172A; font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .cut-note{ margin-top:3px; font-size:12px; font-weight:600; color:#92400E; background:#FFFBEB; border-radius:6px; padding:2px 7px; display:inline-block; }
     .cut-none{ font-size:13px; color:#94A3B8; padding:6px 0; }
+    .cut-daynote{ border-top:1px solid #FDE68A; background:#FFFBEB; padding:10px 14px 12px; }
+    .cut-daynote .h{ margin:0 0 6px; font-size:12px; font-weight:800; color:#92400E; }
+    .cut-daynote .r{ display:flex; align-items:flex-start; gap:8px; padding:3px 0; font-size:14px; font-weight:600; color:#78350F; white-space:pre-line; }
+    .cut-daynote .cut-tag{ flex:none; }
+    html.dark .cut-daynote{ background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.3); } html.dark .cut-daynote .r{ color:#FCD34D; }
     button.cut-item{ width:100%; text-align:left; background:transparent; border-left:0; border-right:0; border-bottom:0; font:inherit; cursor:pointer; border-radius:10px; padding:8px 6px; margin:0 -6px; width:calc(100% + 12px); }
     button.cut-item:hover{ background:#EEF2FF; }
     .cut-start{ font-size:11px; font-weight:800; color:#3730A3; background:#E0E7FF; border-radius:6px; padding:1px 7px; margin-left:6px; white-space:nowrap; }
@@ -1843,7 +1848,7 @@
 
     <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">ตัดรุ่นอะไรไปบ้าง</p>
-      <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด · แตะที่รุ่นเพื่อดูว่าเริ่มตัดวันไหนและประวัติทั้งหมด</p>
+      <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด หมายเหตุอยู่ท้ายกล่องของแต่ละวัน · แตะที่รุ่นเพื่อดูประวัติทั้งหมด</p>
       <div id="cutDays" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
@@ -6262,12 +6267,16 @@ const F1Cut = (function(){
   function renderDays(){
     const box = $('cutDays');
     if (!Array.isArray(data.cuts)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่แล้ว Deploy เป็น New version</p>'; return; }
-    if (!data.cuts.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มียอดตัดในช่วงนี้</p>'; return; }
-    box.innerHTML = byDate(data.cuts).map(([d, rows]) => {
+    const notes = data.notes || [];
+    if (!data.cuts.length && !notes.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มียอดตัดในช่วงนี้</p>'; return; }
+    const dates = Array.from(new Set(data.cuts.map(c => c.date).concat(notes.map(x => x.date)))).sort().reverse();
+    box.innerHTML = dates.map(d => {
+      const rows = data.cuts.filter(c => c.date === d), dn = notes.filter(x => x.date === d);
       const tables = ['A', 'B'].concat(Array.from(new Set(rows.map(r => r.table))).filter(t => t !== 'A' && t !== 'B'));
       const total = rows.reduce((a, r) => a + n(r.qty), 0);
       return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>ตัดรวม ${fmt(total)} ตัว · ${new Set(rows.map(r => r.lot)).size} LOT</span></div>
-        <div class="cut-cols">${tables.map(t => colHtml(t === 'B' ? 'b' : '', 'โต๊ะ ' + (t || '-'), rows.filter(r => r.table === t), r => r.qty)).join('')}</div></div>`;
+        <div class="cut-cols">${tables.map(t => colHtml(t === 'B' ? 'b' : '', 'โต๊ะ ' + (t || '-'), rows.filter(r => r.table === t), r => r.qty)).join('')}</div>
+        ${dn.length ? `<div class="cut-daynote"><p class="h">หมายเหตุ</p>${dn.map(x => `<div class="r"><span class="cut-tag${x.table === 'B' ? ' b' : ''}">โต๊ะ ${esc(x.table || '-')}</span><span>${esc(x.note)}</span></div>`).join('')}</div>` : ''}</div>`;
     }).join('');
   }
 
