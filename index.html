@@ -1881,9 +1881,12 @@
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="text-base font-bold text-slate-800">ความคืบหน้าราย LOT</p>
-          <p class="text-[12px] text-slate-500">ตัดสะสมทั้งหมด เทียบยอด Order ใน Master_LOT ของชีตแผนกตัด</p>
+          <p class="text-[12px] text-slate-500">เรียง LOT ที่ตัดล่าสุดก่อน แสดง 5 รายการ · ค้นหาได้ทุก LOT · แตะแถวเพื่อดูประวัติ</p>
         </div>
-        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 240px" placeholder="ค้นหา LOT / Model" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="cut-chips" role="group" aria-label="กรองสถานะ LOT" id="cutLotTabs" style="grid-template-columns:repeat(4,auto)"></div>
+          <input id="cutQ" type="search" class="mh-input" style="flex:0 1 240px" placeholder="ค้นหา LOT / Model" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
+        </div>
       </div>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
@@ -1891,6 +1894,7 @@
           <tbody id="cutLotBody"><tr><td colspan="10" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
+      <button type="button" id="cutLotMore" class="hidden w-full mt-3 h-11 rounded-xl border border-dashed border-indigo-300 text-indigo-700 text-sm font-bold bg-indigo-50/60" onclick="F1Cut.moreLots()"></button>
     </div>
 
   </div>
@@ -6313,10 +6317,25 @@ const F1Cut = (function(){
     }).join('');
   }
 
+  // สถานะ LOT: กำลังตัด / ยังไม่เริ่ม / ครบแล้ว · แสดงทีละ 5 รายการ
+  let lotTab = 'active', lotShow = 5;
+  const lotStatus = l => { const o = n(l.orderQty), c = n(l.cutAll);
+    return c <= 0 ? 'wait' : (o > 0 && c >= o) ? 'done' : 'active'; };
+  const LOT_TABS = [['active', 'กำลังตัด'], ['wait', 'ยังไม่เริ่ม'], ['done', 'ครบแล้ว'], ['all', 'ทั้งหมด']];
+  function lotTabSet(t){ lotTab = t; lotShow = 5; renderLots(); }
+  function moreLots(){ lotShow += 10; renderLots(); }
   function renderLots(){
     if (!data) return;
     const q = ($('cutQ').value || '').trim().toUpperCase();
-    const rows = data.lots.filter(l => !q || (l.lot + ' ' + l.model).toUpperCase().indexOf(q) >= 0);
+    const cnt = { all: data.lots.length, active: 0, wait: 0, done: 0 };
+    data.lots.forEach(l => cnt[lotStatus(l)]++);
+    $('cutLotTabs').innerHTML = LOT_TABS.map(([k, t]) => `<button type="button" class="cut-chip${!q && lotTab === k ? ' on' : ''}" onclick="F1Cut.lotTab('${k}')">${t} ${cnt[k]}</button>`).join('');
+    const all = q ? data.lots.filter(l => (l.lot + ' ' + l.model).toUpperCase().indexOf(q) >= 0)
+                  : data.lots.filter(l => lotTab === 'all' || lotStatus(l) === lotTab);
+    const rows = q ? all : all.slice(0, lotShow);
+    const more = $('cutLotMore'), rest = all.length - rows.length;
+    more.classList.toggle('hidden', rest <= 0);
+    more.textContent = rest > 0 ? `ดูเพิ่มอีก ${Math.min(rest, 10)} รายการ` + (rest > 10 ? ` (เหลือทั้งหมด ${rest})` : '') : '';
     $('cutLotBody').innerHTML = rows.length ? rows.map(l => {
       let prog = '<span class="cut-pill">ไม่มียอด Order</span>';
       if (n(l.orderQty) > 0){
@@ -6406,7 +6425,7 @@ const F1Cut = (function(){
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cut-lot]'); if (t) openLot(t.getAttribute('data-cut-lot')); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cutModal') && !$('cutModal').hidden) closeLot(); });
 
-  return { enter, range, custom, renderLots, ensureLots, step, openLot, closeLot };
+  return { enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots };
 })();
 
 /* =======================================================
