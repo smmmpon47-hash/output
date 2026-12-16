@@ -1782,7 +1782,11 @@
     .cut-mini{ display:block; height:5px; width:100%; max-width:150px; background:#E2E8F0; border-radius:3px; overflow:hidden; margin-top:4px; }
     .cut-mini > span{ display:block; height:100%; border-radius:3px; background:#D97706; }
     .cut-mini.scr > span{ background:#DB2777; }
-    td .cut-mini{ margin-left:auto; width:90px; }
+    .cut-jc{ display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+    .cut-jc .cut-mini{ width:64px; margin:0; flex:none; }
+    .cut-jc b{ font-weight:600; color:#334155; font-variant-numeric:tabular-nums; }
+    .cut-jc .cut-pct{ margin:0; }
+    .cut-ltabs{ overflow-y:hidden; scrollbar-width:none; } .cut-ltabs::-webkit-scrollbar{ display:none; }
     .cut-jp{ margin-top:4px; font-size:12px; font-weight:700; color:#92400E; }
     .cut-jp.scr{ color:#9D174D; }
     .cut-pct{ font-size:11px; font-weight:700; color:#64748B; margin-left:4px; }
@@ -1902,7 +1906,7 @@
       <div class="cut-ltabs" role="tablist" aria-label="กรองสถานะ LOT" id="cutLotTabs"></div>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
-          <thead><tr><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">Order</th><th>ความคืบหน้า</th><th class="num">ปัก / Order</th><th class="num">สกรีน / Order</th><th>ตัดล่าสุด</th></tr></thead>
+          <thead><tr><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">Order</th><th>ความคืบหน้า</th><th>ปัก / Order</th><th>สกรีน / Order</th><th>ตัดล่าสุด</th></tr></thead>
           <tbody id="cutLotBody"><tr><td colspan="10" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
@@ -6346,10 +6350,10 @@ const F1Cut = (function(){
   function lotTabSet(t){ lotTab = t; lotShow = 5; renderLots(); }
   function moreLots(){ lotShow += 10; renderLots(); }
   const jobCell = (kind, l) => { const done = n(kind === 'emb' ? l.emb : l.scr), order = n(l.orderQty);
-    if (!done) return '-';
-    if (!order) return fmt(done);
+    if (!done) return '<span class="text-slate-300">-</span>';
+    if (!order) return `<span class="cut-jc"><b>${fmt(done)}</b></span>`;
     const p = pctOf(done, order);
-    return `${fmt(done)}<span class="cut-pct">${p}%</span>${miniBar(kind, p)}`; };
+    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct">${p}%</span></span>`; };
   function renderLots(){
     if (!data) return;
     const q = ($('cutQ').value || '').trim().toUpperCase();
@@ -6371,7 +6375,7 @@ const F1Cut = (function(){
       }
       return `<tr data-cut-lot="${esc(l.lot)}"><td class="lot">${esc(l.lot)}</td><td>${esc(l.model || '-')}</td><td>${dmy(l.shipment)}</td>
         <td class="num">${fmt(l.cutRange)}</td><td class="num">${fmt(l.cutAll)}</td><td class="num">${n(l.orderQty) ? fmt(l.orderQty) : '-'}</td>
-        <td>${prog}</td><td class="num">${jobCell('emb', l)}</td><td class="num">${jobCell('scr', l)}</td><td>${dmy(l.last)}</td></tr>`;
+        <td>${prog}</td><td>${jobCell('emb', l)}</td><td>${jobCell('scr', l)}</td><td>${dmy(l.last)}</td></tr>`;
     }).join('') : '<tr><td colspan="10" class="text-center text-slate-400 py-6">ไม่มีข้อมูล</td></tr>';
   }
   // ส่งปัก / สกรีน: วัน → งาน + ร้าน
