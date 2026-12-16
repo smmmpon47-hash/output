@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261216-0935">
+<meta name="app-version" content="20261216-1600">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261216-0935';
+  var mine = '20261216-1600';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1809,6 +1809,8 @@
     .cut-jp{ margin-top:4px; font-size:12px; font-weight:700; color:#92400E; }
     .cut-jp.scr{ color:#9D174D; }
     .cut-pct{ font-size:11px; font-weight:700; color:#64748B; margin-left:4px; }
+    .cut-pct.over{ color:#BE123C; background:#FFE4E6; border-radius:999px; padding:1px 7px; }
+    .cut-jp.over{ color:#BE123C; }
     .cut-ltabs{ display:flex; gap:4px; margin-top:14px; border-bottom:1px solid #E2E8F0; overflow-x:auto; }
     .cut-ltab{ display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:0; background:transparent; font-size:14px; font-weight:700; color:#64748B; cursor:pointer; white-space:nowrap; border-bottom:2.5px solid transparent; margin-bottom:-1px; }
     .cut-ltab:hover{ color:#334155; }
@@ -6332,7 +6334,7 @@ const F1Cut = (function(){
     const done = n(kind === 'emb' ? L.emb : L.scr), order = n(L.orderQty);
     if (!order) return `<div class="cut-jp ${kind}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} ตัว</div>`;
     const p = pctOf(done, order), left = order - done;
-    return `<div class="cut-jp ${kind}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} / Order ${fmt(order)} · ${p}% ${left > 0 ? '· เหลือ ' + fmt(left) : left < 0 ? '· เกิน ' + fmt(-left) : '· ครบ'}</div>${miniBar(kind, p)}`;
+    return `<div class="cut-jp ${kind}${p > 100 ? ' over' : ''}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} / Order ${fmt(order)} · ${p}% ${left > 0 ? '· เหลือ ' + fmt(left) : left < 0 ? '· เกิน ' + fmt(-left) : '· ครบ'}</div>${miniBar(kind, p)}`;
   };
   const itemHtml = (x, qty, kind) => { const L = lotOf(x.lot);
     return `<button type="button" class="cut-item" data-cut-lot="${esc(x.lot)}"><div style="min-width:0;flex:1"><div class="m">${esc(x.model || '-')}${L.first ? `<span class="cut-start">เริ่มตัด ${dm(L.first)}</span>` : ''}</div>
@@ -6372,7 +6374,7 @@ const F1Cut = (function(){
     if (!done) return '<span class="text-slate-300">-</span>';
     if (!order) return `<span class="cut-jc"><b>${fmt(done)}</b></span>`;
     const p = pctOf(done, order);
-    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct">${p}%</span></span>`; };
+    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct${p > 100 ? ' over' : ''}">${p > 100 ? 'เกิน ' : ''}${p}%</span></span>`; };
   function renderLots(){
     if (!data) return;
     const q = ($('cutQ').value || '').trim().toUpperCase();
