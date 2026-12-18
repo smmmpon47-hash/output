@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261216-1600">
+<meta name="app-version" content="20261218-1435-cutting">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261216-1600';
+  var mine = '20261218-1435-cutting';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1866,6 +1866,27 @@
     html.dark .cut-day-h b, html.dark .cut-item .m, html.dark .cut-item .q, html.dark .cut-col-sum{ color:#F1F5F9; }
     html.dark .cut-col + .cut-col, html.dark .cut-item{ border-color:var(--d-line2); }
     html.dark .cut-note{ background:rgba(245,158,11,.15); color:#FCD34D; }
+    .cut-flow{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .cut-flow-step{ position:relative; min-width:0; padding:16px 18px; border:1px solid #E2E8F0; border-radius:18px; background:#fff; }
+    .cut-flow-step:not(:last-child)::after{ content:'›'; position:absolute; right:-10px; top:50%; z-index:1; transform:translate(50%,-50%); width:20px; height:28px; display:grid; place-items:center; border:1px solid #E2E8F0; border-radius:999px; background:#fff; color:#94A3B8; font-size:20px; line-height:1; }
+    .cut-flow-label{ display:flex; align-items:center; gap:8px; margin:0 0 10px; color:#475569; font-size:13px; font-weight:700; }
+    .cut-flow-no{ width:23px; height:23px; flex:none; display:grid; place-items:center; border-radius:999px; background:#F1F5F9; color:#475569; font-size:11px; font-weight:800; }
+    .cut-flow-value{ margin:0; color:#0F172A; font-size:26px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .cut-flow-value small{ font-size:12px; font-weight:600; color:#64748B; }
+    .cut-flow-hint{ margin:6px 0 0; color:#64748B; font-size:11px; line-height:1.45; }
+    .cut-flow-step.is-current{ border-color:#FECACA; background:#FFFAFA; }
+    .cut-flow-step.is-current .cut-flow-no{ background:#FEE2E2; color:#B91C1C; }
+    .cut-flow-step.is-current .cut-flow-value{ color:#B91C1C; }
+    html.dark .cut-flow-step{ background:var(--d-card2); border-color:var(--d-line2); }
+    html.dark .cut-flow-step:not(:last-child)::after{ background:var(--d-card2); border-color:var(--d-line2); color:#94A3B8; }
+    html.dark .cut-flow-label, html.dark .cut-flow-hint{ color:#AAB7C8; }
+    html.dark .cut-flow-value{ color:#F1F5F9; }
+    html.dark .cut-flow-value small{ color:#94A3B8; }
+    html.dark .cut-flow-no{ background:var(--d-card); color:#CBD5E1; }
+    html.dark .cut-flow-step.is-current{ background:rgba(244,63,94,.08); border-color:rgba(244,63,94,.35); }
+    html.dark .cut-flow-step.is-current .cut-flow-no{ background:rgba(244,63,94,.18); color:#FDA4AF; }
+    html.dark .cut-flow-step.is-current .cut-flow-value{ color:#FDA4AF; }
+    @media(max-width:700px){ .cut-flow{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .cut-flow-step{ padding:13px; } .cut-flow-step:nth-child(2)::after{ display:none; } .cut-flow-value{ font-size:23px; } }
     .cut-tip{ position:absolute; pointer-events:none; background:#0F172A; color:#fff; border-radius:10px; padding:8px 10px; font-size:12px; line-height:1.5; white-space:nowrap; display:none; transform:translate(-50%,-100%); z-index:5; }
     html.dark .cut-chips{ background:var(--d-card2); }
     html.dark .cut-chip.on{ background:#2A2416; color:#D6B97B; box-shadow:none; }
@@ -1879,7 +1900,8 @@
   <div class="flex flex-col gap-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="pg-title">Cutting Dept</h1>
+        <h1 class="pg-title">งานของแผนกตัด</h1>
+        <p class="text-sm text-slate-500 mt-1">ดูว่าวันนี้ตัดอะไรแล้ว และงานอยู่ที่ขั้นตอนไหน</p>
         <p class="text-sm text-slate-500 mt-1" id="cutUpdated">ยอดตัดจากหน้ากรอกแผนกตัด (กรอกวันละครั้งตอนเย็น)</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -1915,43 +1937,48 @@
 
     <div id="cutErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
 
-    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
-      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">ยอดตัด</p><p class="text-2xl font-extrabold text-indigo-600"><span id="cutKCut">-</span> <span class="text-xs font-semibold text-slate-400">ตัว</span></p></div>
-      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">ส่งปัก</p><p class="text-2xl font-extrabold text-slate-800"><span id="cutKEmb">-</span> <span class="text-xs font-semibold text-slate-400">ตัว</span></p></div>
-      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">ส่งสกรีน</p><p class="text-2xl font-extrabold text-slate-800"><span id="cutKScr">-</span> <span class="text-xs font-semibold text-slate-400">ตัว</span></p></div>
-      <div class="card soft kpi"><p class="text-[11px] text-slate-400 font-semibold">LOT ที่ตัดในช่วงนี้</p><p class="text-2xl font-extrabold text-slate-800"><span id="cutKLot">-</span> <span class="text-xs font-semibold text-slate-400">LOT</span></p></div>
+    <section class="card soft p-5" aria-labelledby="cutFlowTitle">
+      <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+        <div><p id="cutFlowTitle" class="text-base font-bold text-slate-800">งานเดินถึงไหนแล้ว</p><p class="text-[12px] text-slate-500 mt-1">สามขั้นแรกเป็นยอดตามวันที่เลือก · งานค้างเป็นยอดตอนนี้</p></div>
+      </div>
+      <div class="cut-flow">
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">1</span>ตัดแล้ว</p><p class="cut-flow-value"><span id="cutKCut">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">2</span>ส่งร้านปัก / สกรีน</p><p class="cut-flow-value"><span id="cutKEmb">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">3</span>รับกลับจากร้าน</p><p class="cut-flow-value"><span id="cutKScr">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
+        <div class="cut-flow-step is-current"><p class="cut-flow-label"><span class="cut-flow-no">!</span>ยังอยู่ที่ร้าน</p><p class="cut-flow-value"><span id="cutKPending">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ยอดค้างทั้งหมดตอนนี้</p></div>
+      </div>
+    </section>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">งานที่ยังอยู่ร้าน</p>
+      <p class="text-[12px] text-slate-500" id="cutPendSub">ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะเลขงานเพื่อดูประวัติ</p>
+      <div id="cutPend" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
     <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">ตัดรุ่นอะไรไปบ้าง</p>
+      <p class="text-base font-bold text-slate-800">รายละเอียดงานที่ตัดแล้ว</p>
       <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด หมายเหตุอยู่ท้ายกล่องของแต่ละวัน · แตะที่รุ่นเพื่อดูประวัติทั้งหมด</p>
       <div id="cutDays" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
     <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">ส่งปัก / สกรีน ไปที่ไหน</p>
+      <p class="text-base font-bold text-slate-800">งานส่งร้าน และรับกลับ</p>
       <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้าน · รวมรายการรับกลับจากร้าน</p>
       <div id="cutSends" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
     <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">ค้างที่ร้านปัก / สกรีน</p>
-      <p class="text-[12px] text-slate-500" id="cutPendSub">ยอด ณ ตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะ LOT เพื่อดูประวัติ</p>
-      <div id="cutPend" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
-
-    <div class="card soft p-5">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="text-base font-bold text-slate-800">ความคืบหน้าราย LOT</p>
-          <p class="text-[12px] text-slate-500">เรียง LOT ที่ตัดล่าสุดก่อน · แตะแถวเพื่อดูประวัติ</p>
+          <p class="text-base font-bold text-slate-800">ดูงานแต่ละรายการ</p>
+          <p class="text-[12px] text-slate-500">ค้นหารุ่นหรือเลข LOT · เลือกแถวเพื่อดูประวัติ</p>
         </div>
-        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 260px" placeholder="ค้นหา LOT / Model" aria-label="ค้นหา LOT" oninput="F1Cut.renderLots()">
+        <input id="cutQ" type="search" class="mh-input" style="flex:0 1 260px" placeholder="ค้นหารุ่น / เลขงาน" aria-label="ค้นหารุ่นหรือเลขงาน" oninput="F1Cut.renderLots()">
       </div>
       <div class="cut-ltabs" role="tablist" aria-label="กรองสถานะ LOT" id="cutLotTabs"></div>
       <div class="overflow-x-auto mt-3">
         <table class="cut-tbl">
-          <thead><tr><th>LOT</th><th>Model</th><th>Shipment</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">Order</th><th>ความคืบหน้า</th><th>ปัก / Order</th><th>สกรีน / Order</th><th>ตัดล่าสุด</th></tr></thead>
+          <thead><tr><th>เลขงาน (LOT)</th><th>รุ่น</th><th>กำหนดส่ง</th><th class="num">ตัดช่วงนี้</th><th class="num">ตัดสะสม</th><th class="num">ยอดสั่ง</th><th>ความคืบหน้า</th><th>ปัก / ยอดสั่ง</th><th>สกรีน / ยอดสั่ง</th><th>ตัดล่าสุด</th></tr></thead>
           <tbody id="cutLotBody"><tr><td colspan="10" class="text-center text-slate-400 py-6">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
@@ -6342,9 +6369,9 @@ const F1Cut = (function(){
   }
   function render(){
     $('cutKCut').textContent = fmt(data.daily.reduce((a, d) => a + n(d.A) + n(d.B) + n(d.other), 0));
-    $('cutKEmb').textContent = fmt(data.send.reduce((a, s) => a + n(s.emb), 0));
-    $('cutKScr').textContent = fmt(data.send.reduce((a, s) => a + n(s.scr), 0));
-    $('cutKLot').textContent = fmt(data.lots.filter(l => n(l.cutRange) > 0).length);
+    $('cutKEmb').textContent = fmt(data.send.reduce((a, s) => a + n(s.emb) + n(s.scr), 0));
+    $('cutKScr').textContent = fmt((data.ret || []).reduce((a, r) => a + n(r.qty), 0));
+    $('cutKPending').textContent = fmt((data.pending || []).reduce((a, p) => a + n(p.out), 0));
     renderDays(); renderLots(); renderSend(); renderPend();
   }
 
@@ -6362,7 +6389,7 @@ const F1Cut = (function(){
   };
   const itemHtml = (x, qty, kind) => { const L = lotOf(x.lot);
     return `<button type="button" class="cut-item" data-cut-lot="${esc(x.lot)}"><div style="min-width:0;flex:1"><div class="m">${esc(x.model || '-')}${L.first ? `<span class="cut-start">เริ่มตัด ${dm(L.first)}</span>` : ''}</div>
-      <div class="s">LOT ${esc(x.lot)}${x.shipment ? ' · Ship ' + dmy(x.shipment) : ''}</div>${kind ? jobProg(kind, L) : ''}
+      <div class="s">เลขงาน ${esc(x.lot)}${x.shipment ? ' · กำหนดส่ง ' + dmy(x.shipment) : ''}</div>${kind ? jobProg(kind, L) : ''}
       ${x.note ? `<div class="cut-note">${esc(x.note)}</div>` : ''}</div><div class="q">${fmt(qty)}<span class="cut-go" aria-hidden="true">›</span></div></button>`; };
   const colHtml = (tagCls, label, items, qtyOf, kind) => {
     const sum = items.reduce((a, x) => a + n(qtyOf(x)), 0);
@@ -6455,7 +6482,7 @@ const F1Cut = (function(){
     const box = $('cutPend');
     if (!Array.isArray(data.pending)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ Run setup แล้ว Deploy เป็น New version</p>'; return; }
     const lim = n(data.overdueDays) || 7;
-    $('cutPendSub').textContent = `ยอด ณ ตอนนี้ ไม่ขึ้นกับช่วงวันที่ · เตือนแดงเมื่อส่งไปเกิน ${lim} วันยังรับกลับไม่ครบ · แตะ LOT เพื่อดูประวัติ`;
+    $('cutPendSub').textContent = `ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · เตือนเมื่อส่งเกิน ${lim} วันแล้วยังรับกลับไม่ครบ · แตะเลขงานเพื่อดูประวัติ`;
     if (!data.pending.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีงานค้างที่ร้าน รับกลับครบทุก LOT แล้ว</p>'; return; }
     const late = data.pending.filter(p => n(p.days) > lim);
     const jobT = j => j === 'scr' ? 'สกรีน' : 'ปัก';
@@ -6463,7 +6490,7 @@ const F1Cut = (function(){
       <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} LOT${s.overdue ? ` · <b>${fmt(s.overdue)} LOT เกิน ${lim} วัน</b>` : ''}</p></div>`).join('');
     const item = p => `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
       <div class="m">${esc(p.model || '-')}<span class="cut-late${n(p.days) > lim ? ' over' : ''}">ส่งไป ${fmt(p.days)} วัน</span></div>
-      <div class="s">LOT ${esc(p.lot)} · <b>${jobT(p.job)} · ${esc(p.vendor)}</b> · ส่ง ${dmy(p.since)}${p.shipment ? ' · Ship ' + dmy(p.shipment) : ''}</div>
+      <div class="s">เลขงาน ${esc(p.lot)} · <b>${jobT(p.job)} · ${esc(p.vendor)}</b> · ส่ง ${dmy(p.since)}${p.shipment ? ' · กำหนดส่ง ' + dmy(p.shipment) : ''}</div>
       <div class="s">ส่งไป ${fmt(p.sent)} · รับกลับแล้ว ${fmt(p.ret)}${p.lastRet ? ' (ล่าสุด ' + dm(p.lastRet) + ')' : ''}</div></div>
       <div class="q">ค้าง ${fmt(p.out)}<span class="cut-go" aria-hidden="true">›</span></div></button>`;
     box.innerHTML = `<div class="cut-shops">${tiles}</div>
