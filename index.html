@@ -1840,6 +1840,24 @@
     .cut-tl li{ display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px dashed #E2E8F0; }
     .cut-tl li:first-child{ border-top:0; }
     .cut-tl .d{ font-weight:800; color:#0F172A; font-size:14px; } .cut-tl .x{ font-size:12px; color:#64748B; } .cut-tl .q{ font-weight:800; font-size:15px; color:#0F172A; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    /* ค้างที่ร้านปัก / สกรีน */
+    .cut-shops{ display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+    .cut-shop{ border:1px solid #E2E8F0; border-radius:16px; padding:12px 14px; background:rgba(255,255,255,.6); }
+    .cut-shop .v{ margin:8px 0 2px; font-size:24px; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums; }
+    .cut-shop .v small{ font-size:12px; font-weight:600; color:#94A3B8; }
+    .cut-shop .x{ font-size:12px; font-weight:600; color:#64748B; }
+    .cut-shop .x b{ color:#BE123C; }
+    .cut-shop.late{ border-color:#FECDD3; background:#FFF1F2; }
+    .cut-pend{ margin-top:14px; }
+    .cut-pend .cut-item .s b{ color:#334155; }
+    .cut-late{ font-size:11px; font-weight:800; border-radius:999px; padding:2px 9px; background:#F1F5F9; color:#475569; white-space:nowrap; margin-left:6px; }
+    .cut-late.over{ background:#FFE4E6; color:#BE123C; }
+    .cut-tag.ret{ background:#DCFCE7; color:#166534; }
+    .cut-owe{ display:block; font-size:11px; font-weight:700; color:#B45309; margin-top:2px; }
+    html.dark .cut-shop{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-shop .v{ color:#F1F5F9; }
+    html.dark .cut-shop.late{ background:rgba(244,63,94,.12); border-color:rgba(244,63,94,.35); }
+    html.dark .cut-late{ background:var(--d-card); color:#CBD5E1; } html.dark .cut-late.over{ background:rgba(244,63,94,.2); color:#FDA4AF; }
+    html.dark .cut-pend .cut-item .s b{ color:#E2E8F0; }
     html.dark .cut-sheet{ background:var(--d-card); color:#E2E8F0; }
     html.dark .cut-fact{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-fact .v, html.dark .cut-tl .d, html.dark .cut-tl .q{ color:#F1F5F9; }
     html.dark button.cut-item:hover, html.dark #cutLotBody tr:hover td{ background:var(--d-card2); }
@@ -1912,8 +1930,14 @@
 
     <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">ส่งปัก / สกรีน ไปที่ไหน</p>
-      <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้านที่ส่ง</p>
+      <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้าน · รวมรายการรับกลับจากร้าน</p>
       <div id="cutSends" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">ค้างที่ร้านปัก / สกรีน</p>
+      <p class="text-[12px] text-slate-500" id="cutPendSub">ยอด ณ ตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะ LOT เพื่อดูประวัติ</p>
+      <div id="cutPend" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
     <div class="card soft p-5">
@@ -6321,7 +6345,7 @@ const F1Cut = (function(){
     $('cutKEmb').textContent = fmt(data.send.reduce((a, s) => a + n(s.emb), 0));
     $('cutKScr').textContent = fmt(data.send.reduce((a, s) => a + n(s.scr), 0));
     $('cutKLot').textContent = fmt(data.lots.filter(l => n(l.cutRange) > 0).length);
-    renderDays(); renderLots(); renderSend();
+    renderDays(); renderLots(); renderSend(); renderPend();
   }
 
   const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
@@ -6370,11 +6394,13 @@ const F1Cut = (function(){
   const LOT_TABS = [['active', 'กำลังตัด'], ['wait', 'ยังไม่เริ่ม'], ['done', 'ครบแล้ว'], ['all', 'ทั้งหมด']];
   function lotTabSet(t){ lotTab = t; lotShow = 5; renderLots(); }
   function moreLots(){ lotShow += 10; renderLots(); }
+  const owe = (kind, l) => { const r = l[kind + 'Ret']; if (r == null) return ''; const o = n(kind === 'emb' ? l.emb : l.scr) - n(r);
+    return o > 0 ? `<span class="cut-owe">ค้างที่ร้าน ${fmt(o)}</span>` : ''; };
   const jobCell = (kind, l) => { const done = n(kind === 'emb' ? l.emb : l.scr), order = n(l.orderQty);
     if (!done) return '<span class="text-slate-300">-</span>';
-    if (!order) return `<span class="cut-jc"><b>${fmt(done)}</b></span>`;
+    if (!order) return `<span class="cut-jc"><b>${fmt(done)}</b></span>${owe(kind, l)}`;
     const p = pctOf(done, order);
-    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct${p > 100 ? ' over' : ''}">${p > 100 ? 'เกิน ' : ''}${p}%</span></span>`; };
+    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct${p > 100 ? ' over' : ''}">${p > 100 ? 'เกิน ' : ''}${p}%</span></span>${owe(kind, l)}`; };
   function renderLots(){
     if (!data) return;
     const q = ($('cutQ').value || '').trim().toUpperCase();
@@ -6402,8 +6428,11 @@ const F1Cut = (function(){
   // ส่งปัก / สกรีน: วัน → งาน + ร้าน
   function renderSend(){
     const box = $('cutSends');
-    if (!data.send.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</p>'; return; }
-    box.innerHTML = byDate(data.send).map(([d, rows]) => {
+    const rets = data.ret || [];
+    if (!data.send.length && !rets.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีรายการส่งปัก / สกรีนในช่วงนี้</p>'; return; }
+    const dates = Array.from(new Set(data.send.map(x => x.date).concat(rets.map(x => x.date)))).sort().reverse();
+    box.innerHTML = dates.map(d => {
+      const rows = data.send.filter(x => x.date === d), rr = rets.filter(x => x.date === d);
       const groups = {};
       rows.forEach(r => {
         if (n(r.emb)) (groups['ปัก|' + (r.embVendor || 'ไม่ระบุร้าน')] = groups['ปัก|' + (r.embVendor || 'ไม่ระบุร้าน')] || []).push(Object.assign({}, r, { q: n(r.emb) }));
@@ -6411,9 +6440,35 @@ const F1Cut = (function(){
       });
       const keys = Object.keys(groups).sort();
       const emb = rows.reduce((a, r) => a + n(r.emb), 0), scr = rows.reduce((a, r) => a + n(r.scr), 0);
-      return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>ปัก ${fmt(emb)} · สกรีน ${fmt(scr)} ตัว</span></div>
-        <div class="cut-cols">${keys.map(k => { const [job, shop] = k.split('|'); return colHtml(job === 'ปัก' ? 'emb' : 'scr', job + ' · ' + shop, groups[k], x => x.q, job === 'ปัก' ? 'emb' : 'scr'); }).join('')}</div></div>`;
+      const rg = {};
+      rr.forEach(r => { const k = (r.job === 'scr' ? 'สกรีน' : 'ปัก') + '|' + r.vendor; (rg[k] = rg[k] || []).push(r); });
+      const rsum = rr.reduce((a, r) => a + n(r.qty), 0);
+      const head = [rows.length ? `ส่งปัก ${fmt(emb)} · สกรีน ${fmt(scr)} ตัว` : '', rr.length ? `รับกลับ ${fmt(rsum)} ตัว` : ''].filter(Boolean).join(' · ');
+      return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>${head}</span></div>
+        <div class="cut-cols">${keys.map(k => { const [job, shop] = k.split('|'); return colHtml(job === 'ปัก' ? 'emb' : 'scr', 'ส่ง' + job + ' · ' + shop, groups[k], x => x.q, job === 'ปัก' ? 'emb' : 'scr'); }).join('')}
+        ${Object.keys(rg).sort().map(k => { const [job, shop] = k.split('|'); return colHtml('ret', 'รับกลับ' + job + ' · ' + shop, rg[k], x => x.qty); }).join('')}</div></div>`;
     }).join('');
+  }
+
+  // ค้างที่ร้าน: สรุปต่อร้าน + รายการ LOT (ส่งไปนานสุดก่อน) · เตือนเมื่อเกิน overdueDays
+  function renderPend(){
+    const box = $('cutPend');
+    if (!Array.isArray(data.pending)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ Run setup แล้ว Deploy เป็น New version</p>'; return; }
+    const lim = n(data.overdueDays) || 7;
+    $('cutPendSub').textContent = `ยอด ณ ตอนนี้ ไม่ขึ้นกับช่วงวันที่ · เตือนแดงเมื่อส่งไปเกิน ${lim} วันยังรับกลับไม่ครบ · แตะ LOT เพื่อดูประวัติ`;
+    if (!data.pending.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีงานค้างที่ร้าน รับกลับครบทุก LOT แล้ว</p>'; return; }
+    const late = data.pending.filter(p => n(p.days) > lim);
+    const jobT = j => j === 'scr' ? 'สกรีน' : 'ปัก';
+    const tiles = (data.shops || []).map(s => `<div class="cut-shop${s.overdue ? ' late' : ''}"><span class="cut-tag ${s.job}">${jobT(s.job)} · ${esc(s.vendor)}</span>
+      <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} LOT${s.overdue ? ` · <b>${fmt(s.overdue)} LOT เกิน ${lim} วัน</b>` : ''}</p></div>`).join('');
+    const item = p => `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
+      <div class="m">${esc(p.model || '-')}<span class="cut-late${n(p.days) > lim ? ' over' : ''}">ส่งไป ${fmt(p.days)} วัน</span></div>
+      <div class="s">LOT ${esc(p.lot)} · <b>${jobT(p.job)} · ${esc(p.vendor)}</b> · ส่ง ${dmy(p.since)}${p.shipment ? ' · Ship ' + dmy(p.shipment) : ''}</div>
+      <div class="s">ส่งไป ${fmt(p.sent)} · รับกลับแล้ว ${fmt(p.ret)}${p.lastRet ? ' (ล่าสุด ' + dm(p.lastRet) + ')' : ''}</div></div>
+      <div class="q">ค้าง ${fmt(p.out)}<span class="cut-go" aria-hidden="true">›</span></div></button>`;
+    box.innerHTML = `<div class="cut-shops">${tiles}</div>
+      ${late.length ? `<div role="alert" class="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold px-4 py-2">⚠ ${fmt(late.length)} รายการส่งไปเกิน ${lim} วันแล้วยังรับกลับไม่ครบ</div>` : ''}
+      <div class="cut-pend">${data.pending.map(item).join('')}</div>`;
   }
 
   function enter(){
@@ -6452,6 +6507,8 @@ const F1Cut = (function(){
     const L = allData.lots.find(l => l.lot === lot) || { lot };
     const cuts = (allData.cuts || []).filter(c => c.lot === lot).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
     const sends = allData.send.filter(x => x.lot === lot).sort((a, b) => a.date.localeCompare(b.date));
+    const rets = (allData.ret || []).filter(x => x.lot === lot).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+    const pend = (allData.pending || []).filter(x => x.lot === lot);
     $('cutMTitle').textContent = L.model || '-';
     const days = L.first && L.last ? Math.round((new Date(L.last) - new Date(L.first)) / 864e5) + 1 : 0;
     const order = n(L.orderQty), done = n(L.cutAll), pct = order ? Math.round(done / order * 100) : 0;
@@ -6472,7 +6529,10 @@ const F1Cut = (function(){
       <p class="text-base font-bold text-slate-800 mt-4">ประวัติส่งปัก / สกรีน</p>
       ${sends.length ? `<ul class="cut-tl">${sends.map(x => [n(x.emb) ? `<li><div><div class="d">${dmy(x.date)} · ปัก · ${esc(x.embVendor || 'ไม่ระบุร้าน')}</div></div><div class="q">${fmt(x.emb)}</div></li>` : '',
         n(x.scr) ? `<li><div><div class="d">${dmy(x.date)} · สกรีน · ${esc(x.scrVendor || 'ไม่ระบุร้าน')}</div></div><div class="q">${fmt(x.scr)}</div></li>` : ''].join('')).join('')}</ul>`
-        : '<p class="cut-none">ยังไม่มีการส่ง</p>'}`;
+        : '<p class="cut-none">ยังไม่มีการส่ง</p>'}
+      ${allData.ret ? `<p class="text-base font-bold text-slate-800 mt-4">รับกลับจากร้าน${pend.length ? ` <span class="cut-late over">ค้าง ${pend.map(p => (p.job === 'scr' ? 'สกรีน' : 'ปัก') + ' ' + esc(p.vendor) + ' ' + fmt(p.out)).join(' · ')}</span>` : ''}</p>
+      ${rets.length ? `<ul class="cut-tl">${rets.map(x => `<li><div><div class="d">${dmy(x.date)} · รับกลับ${x.job === 'scr' ? 'สกรีน' : 'ปัก'} · ${esc(x.vendor)}</div></div><div class="q">+${fmt(x.qty)}</div></li>`).join('')}</ul>`
+        : '<p class="cut-none">ยังไม่มีการรับกลับ</p>'}` : ''}`;
   }
   function closeLot(){ $('cutModal').hidden = true; }
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cut-lot]'); if (t) openLot(t.getAttribute('data-cut-lot')); });
