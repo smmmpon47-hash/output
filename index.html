@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261218-1530">
+<meta name="app-version" content="20261218-1600">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261218-1530';
+  var mine = '20261218-1600';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1852,6 +1852,18 @@
     .cut-pend .cut-item .s b{ color:#334155; }
     .cut-late{ font-size:11px; font-weight:800; border-radius:999px; padding:2px 9px; background:#F1F5F9; color:#475569; white-space:nowrap; margin-left:6px; }
     .cut-late.over{ background:#FFE4E6; color:#BE123C; }
+    .cut-loadbar{ display:none; position:sticky; top:12px; z-index:30; align-self:center; align-items:center; gap:10px; padding:10px 18px; border-radius:999px; background:#0F172A; color:#fff; font-size:14px; font-weight:700; box-shadow:0 12px 30px rgba(15,23,42,.25); }
+    .cut-busy .cut-loadbar{ display:inline-flex; }
+    .cut-busy .card.soft{ opacity:.55; transition:opacity .2s; pointer-events:none; }
+    .cut-spin{ width:16px; height:16px; border-radius:50%; border:2.5px solid rgba(255,255,255,.3); border-top-color:#fff; animation:cutspin .8s linear infinite; }
+    @keyframes cutspin{ to{ transform:rotate(360deg); } }
+    .cut-skel{ height:72px; border-radius:14px; margin-bottom:10px; background:linear-gradient(90deg,#EEF2F7 25%,#F8FAFC 50%,#EEF2F7 75%); background-size:200% 100%; animation:cutsk 1.2s ease-in-out infinite; }
+    @keyframes cutsk{ to{ background-position:-200% 0; } }
+    button.cut-shop{ text-align:left; font:inherit; cursor:pointer; }
+    button.cut-shop:hover{ border-color:#C7D2FE; }
+    .cut-shop.on{ border-color:#4F46E5; box-shadow:0 0 0 3px rgba(79,70,229,.15); }
+    .cut-more{ width:100%; margin-top:8px; min-height:42px; border-radius:12px; border:1px dashed #C7D2FE; background:rgba(238,242,255,.6); color:#4338CA; font-size:14px; font-weight:700; cursor:pointer; }
+    html.dark .cut-skel{ background:linear-gradient(90deg,var(--d-card2) 25%,var(--d-card) 50%,var(--d-card2) 75%); background-size:200% 100%; }
     .cut-xs{ display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
     .cut-x{ font-size:11.5px; font-weight:700; border-radius:7px; padding:2px 8px; background:#FEF3C7; color:#92400E; }
     .cut-x.scr{ background:#FCE7F3; color:#9D174D; }
@@ -1948,6 +1960,8 @@
       </div>
     </div>
 
+    <div class="cut-loadbar" role="status" aria-live="polite"><span class="cut-spin" aria-hidden="true"></span>กำลังโหลดข้อมูล...</div>
+
     <div id="cutErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
 
     <section class="card soft p-5" aria-labelledby="cutFlowTitle">
@@ -1976,7 +1990,7 @@
 
     <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">งานส่งร้าน และรับกลับ</p>
-      <p class="text-[12px] text-slate-500">แตะที่วันเพื่อดูว่าส่งรุ่นไหนไปร้านไหน และรับอะไรกลับมา</p>
+      <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้าน · ตามช่วงวันที่ที่เลือก</p>
       <div id="cutSends" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
@@ -6366,10 +6380,17 @@ const F1Cut = (function(){
     document.querySelectorAll('[data-cut-range]').forEach(b => b.classList.remove('on'));
     return load();
   }
+  // แถบ "กำลังโหลด" ระหว่างดึงข้อมูล (โหลดครั้งแรก การ์ดเป็นโครงสีเทา)
+  function loading(on){
+    const v = document.querySelector('.shell[data-view="cutting"]'); if (!v) return;
+    v.classList.toggle('cut-busy', on);
+    if (on && !data) ['cutDays', 'cutPend', 'cutSends'].forEach(id => { $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>'; });
+  }
   async function load(){
     if (!ready()){ err('ยังไม่ได้ตั้งค่า CUTTING_API_URL (URL ของ Apps Script ชีตแผนกตัด)'); return; }
     const from = $('cutFrom').value, to = $('cutTo').value;
     $('cutUpdated').textContent = 'กำลังโหลด...';
+    loading(true);
     try{
       data = await fetchDash(from, to);
       err('');
@@ -6378,7 +6399,7 @@ const F1Cut = (function(){
     }catch(e){
       err('โหลดข้อมูลแผนกตัดไม่ได้ ตรวจเน็ตหรือ CUTTING_API_URL แล้วลองใหม่');
       $('cutUpdated').textContent = '';
-    }
+    }finally{ loading(false); }
   }
   function render(){
     $('cutKCut').textContent = fmt(data.daily.reduce((a, d) => a + n(d.A) + n(d.B) + n(d.other), 0));
@@ -6495,24 +6516,26 @@ const F1Cut = (function(){
       rr.forEach(r => { const k = (r.job === 'scr' ? 'สกรีน' : 'ปัก') + '|' + r.vendor; (rg[k] = rg[k] || []).push(r); });
       const rsum = rr.reduce((a, r) => a + n(r.qty), 0);
       const head = [rows.length ? `ส่งปัก ${fmt(emb)} · สกรีน ${fmt(scr)} ตัว` : '', rr.length ? `รับกลับ ${fmt(rsum)} ตัว` : ''].filter(Boolean).join(' · ');
-      const shops = Array.from(new Set(keys.concat(Object.keys(rg)).map(k => k.split('|')[1]))).join(', ');
-      return `<details class="cut-day cut-fold"><summary class="cut-day-h"><b>${dmy(d)}</b><span>${head}${shops ? ` · ${esc(shops)}` : ''}<svg class="cut-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>${head}</span></div>
         <div class="cut-cols">${keys.map(k => { const [job, shop] = k.split('|'); return colHtml(job === 'ปัก' ? 'emb' : 'scr', 'ส่ง' + job + ' · ' + shop, groups[k], x => x.q, job === 'ปัก' ? 'emb' : 'scr'); }).join('')}
-        ${Object.keys(rg).sort().map(k => { const [job, shop] = k.split('|'); return colHtml('ret', 'รับกลับ' + job + ' · ' + shop, rg[k], x => x.qty); }).join('')}</div></details>`;
+        ${Object.keys(rg).sort().map(k => { const [job, shop] = k.split('|'); return colHtml('ret', 'รับกลับ' + job + ' · ' + shop, rg[k], x => x.qty); }).join('')}</div></div>`;
     }).join('');
   }
 
   // ค้างที่ร้าน: สรุปต่อร้าน + รายการ LOT (ส่งไปนานสุดก่อน) · เตือนเมื่อเกิน overdueDays
+  let pendShop = '', pendOpen = false;
   function renderPend(){
     const box = $('cutPend');
     if (!Array.isArray(data.pending)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ Run setup แล้ว Deploy เป็น New version</p>'; return; }
     const lim = n(data.overdueDays) || 7;
-    $('cutPendSub').textContent = `ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · เตือนเมื่อส่งเกิน ${lim} วันแล้วยังรับกลับไม่ครบ · แตะที่งานเพื่อดูประวัติ`;
+    $('cutPendSub').textContent = `ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะการ์ดร้านเพื่อดูเฉพาะร้านนั้น · เตือนเมื่อส่งเกิน ${lim} วัน`;
     if (!data.pending.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีงานค้างที่ร้าน รับกลับครบทุก LOT แล้ว</p>'; return; }
     const late = data.pending.filter(p => n(p.days) > lim);
+    const list = pendShop ? data.pending.filter(p => p.job + '|' + p.vendor === pendShop) : data.pending;
+    const show = pendOpen ? list.length : 3;
     const jobT = j => j === 'scr' ? 'สกรีน' : 'ปัก';
-    const tiles = (data.shops || []).map(s => `<div class="cut-shop${s.overdue ? ' late' : ''}"><span class="cut-tag ${s.job}">${jobT(s.job)} · ${esc(s.vendor)}</span>
-      <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} งาน${s.overdue ? ` · <b>${fmt(s.overdue)} งานเกิน ${lim} วัน</b>` : ''}</p></div>`).join('');
+    const tiles = (data.shops || []).map(s => `<button type="button" class="cut-shop${s.overdue ? ' late' : ''}${pendShop === s.job + '|' + s.vendor ? ' on' : ''}" onclick="F1Cut.pendPick('${s.job}|${esc(s.vendor).replace(/'/g, '&#39;')}')"><span class="cut-tag ${s.job}">${jobT(s.job)} · ${esc(s.vendor)}</span>
+      <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} งาน${s.overdue ? ` · <b>${fmt(s.overdue)} งานเกิน ${lim} วัน</b>` : ''}</p></button>`).join('');
     const item = p => `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
       <div class="m">${esc(p.model || '-')}<span class="cut-late${n(p.days) > lim ? ' over' : ''}">ส่งไป ${fmt(p.days)} วัน</span></div>
       <div class="s">LOT ${esc(p.lot)} · <b>${jobT(p.job)} · ${esc(p.vendor)}</b> · ส่ง ${dmy(p.since)}${p.shipment ? ' · กำหนดส่ง ' + dmy(p.shipment) : ''}</div>
@@ -6520,8 +6543,13 @@ const F1Cut = (function(){
       <div class="q">ค้าง ${fmt(p.out)}<span class="cut-go" aria-hidden="true">›</span></div></button>`;
     box.innerHTML = `<div class="cut-shops">${tiles}</div>
       ${late.length ? `<div role="alert" class="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-bold px-4 py-2 flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>${fmt(late.length)} รายการส่งไปเกิน ${lim} วันแล้วยังรับกลับไม่ครบ</div>` : ''}
-      <div class="cut-pend">${data.pending.map(item).join('')}</div>`;
+      <div class="cut-pend">${list.slice(0, show).map(item).join('')}</div>
+      ${list.length > show ? `<button type="button" class="cut-more" onclick="F1Cut.pendAll()">ดูทั้งหมด ${fmt(list.length)} รายการ</button>`
+        : pendOpen && list.length > 3 ? `<button type="button" class="cut-more" onclick="F1Cut.pendAll()">ย่อ</button>` : ''}`;
   }
+  // แตะการ์ดร้าน = ดูเฉพาะร้านนั้น (แตะซ้ำ = ทุกร้าน)
+  function pendPick(k){ pendShop = pendShop === k ? '' : k; pendOpen = !!pendShop; renderPend(); }
+  function pendAll(){ pendOpen = !pendOpen; renderPend(); }
 
   function enter(){
     if (!bound){
@@ -6590,7 +6618,7 @@ const F1Cut = (function(){
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cut-lot]'); if (t) openLot(t.getAttribute('data-cut-lot')); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cutModal') && !$('cutModal').hidden) closeLot(); });
 
-  return { enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots };
+  return { enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
 })();
 
 /* =======================================================
