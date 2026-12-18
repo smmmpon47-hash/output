@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261218-1630">
+<meta name="app-version" content="20261218-1645">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261218-1630';
+  var mine = '20261218-1645';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1860,8 +1860,10 @@
     .cut-shop.on{ border-color:#4F46E5; box-shadow:0 0 0 3px rgba(79,70,229,.15); }
     .cut-more{ width:100%; margin-top:8px; min-height:42px; border-radius:12px; border:1px dashed #C7D2FE; background:rgba(238,242,255,.6); color:#4338CA; font-size:14px; font-weight:700; cursor:pointer; }
     html.dark .cut-skel{ background:linear-gradient(90deg,var(--d-card2) 25%,var(--d-card) 50%,var(--d-card2) 75%); background-size:200% 100%; }
-    .cut-find{ position:relative; flex:0 1 260px; min-width:200px; }
-    .cut-find input{ width:100%; height:44px; padding:0 14px 0 38px; border:1px solid #E2E8F0; border-radius:14px; background:#fff; font:inherit; font-size:14px; color:#0F172A; outline:none; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .cut-ctrls{ display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:nowrap; margin-left:auto; }
+    .cut-find{ position:relative; flex:none; width:240px; }
+    @media(max-width:640px){ .cut-ctrls{ width:100%; } .cut-find{ flex:1 1 auto; width:auto; min-width:0; } }
+    .cut-find input{ width:100%; height:42px; padding:0 14px 0 38px; border:1px solid #E2E8F0; border-radius:14px; background:#fff; font:inherit; font-size:14px; color:#0F172A; outline:none; box-shadow:0 1px 2px rgba(15,23,42,.04); }
     .cut-find input:focus{ border-color:#A5B4FC; box-shadow:0 0 0 3px rgba(99,102,241,.15); }
     .cut-find-ic{ position:absolute; left:13px; top:50%; transform:translateY(-50%); color:#94A3B8; pointer-events:none; }
     .cut-find-list{ position:absolute; z-index:40; top:calc(100% + 6px); left:0; right:0; min-width:280px; max-height:340px; overflow:auto; background:#fff; border:1px solid #E2E8F0; border-radius:14px; box-shadow:0 18px 40px -12px rgba(15,23,42,.25); padding:6px; }
@@ -1936,7 +1938,7 @@
         <h1 class="pg-title">งานของแผนกตัด</h1>
         <p class="text-sm text-slate-500 mt-1" id="cutUpdated">ยอดตัดจากหน้ากรอกแผนกตัด (กรอกวันละครั้งตอนเย็น)</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="cut-ctrls">
         <div class="cut-find">
           <svg class="cut-find-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="cutQ" type="search" autocomplete="off" placeholder="ค้นหารุ่น / LOT" aria-label="ค้นหารุ่นหรือ LOT" aria-controls="cutQList" oninput="F1Cut.find()" onkeydown="F1Cut.findKey(event)" onfocus="F1Cut.find()">
