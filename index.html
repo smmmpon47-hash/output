@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261218-1645">
+<meta name="app-version" content="20261218-1730">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261218-1645';
+  var mine = '20261218-1730';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1873,6 +1873,13 @@
     .cut-find-none{ margin:0; padding:10px; font-size:13px; color:#94A3B8; }
     html.dark .cut-find input, html.dark .cut-find-list{ background:var(--d-card2); border-color:var(--d-line2); color:#E2E8F0; }
     html.dark .cut-find-it b{ color:#F1F5F9; } html.dark .cut-find-it:hover{ background:var(--d-card); }
+    .cut-st{ font-size:12px; font-weight:800; border-radius:999px; padding:3px 10px; white-space:nowrap; }
+    .cut-st.ok{ background:#D1FAE5; color:#047857; }
+    .cut-st.no{ background:#F1F5F9; color:#64748B; }
+    .cut-st.ex{ background:#ECFEFF; color:#155E75; }
+    .cut-planbar{ height:6px; border-radius:3px; background:#E2E8F0; overflow:hidden; margin:2px 0 6px; }
+    .cut-planbar > span{ display:block; height:100%; background:#059669; border-radius:3px; }
+    html.dark .cut-st.no{ background:var(--d-card2); color:#94A3B8; } html.dark .cut-planbar{ background:var(--d-line2); }
     .cut-xs{ display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
     .cut-x{ font-size:11.5px; font-weight:700; border-radius:7px; padding:2px 8px; background:#FEF3C7; color:#92400E; }
     .cut-x.scr{ background:#FCE7F3; color:#9D174D; }
@@ -1989,7 +1996,13 @@
     </section>
 
     <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">รายละเอียดงานที่ตัดแล้ว</p>
+      <p class="text-base font-bold text-slate-800">แผนการตัด</p>
+      <p class="text-[12px] text-slate-500">รุ่นที่ลงแผนไว้ เทียบกับที่ตัดได้จริงในวันนั้น · แตะที่รุ่นเพื่อดูประวัติ</p>
+      <div id="cutPlan" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">งานตัดที่ได้จริง</p>
       <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด หมายเหตุอยู่ท้ายกล่องของแต่ละวัน · แตะที่รุ่นเพื่อดูประวัติทั้งหมด</p>
       <div id="cutDays" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
@@ -6403,7 +6416,7 @@ const F1Cut = (function(){
       clearInterval(loadTimer); setP(3); loadSince = Date.now();
       loadTimer = setInterval(() => { if (loadPct < 92) setP(Math.min(92, loadPct + (loadPct < 35 ? 3 : loadPct < 70 ? 2 : 1))); }, 180);
       ov.classList.add('show');
-      if (!data) ['cutDays', 'cutPend', 'cutSends'].forEach(id => { $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>'; });
+      if (!data) ['cutPlan', 'cutDays', 'cutPend', 'cutSends'].forEach(id => { $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>'; });
     } else {
       clearInterval(loadTimer); setP(100);
       setTimeout(() => ov.classList.remove('show'), Math.max(250, 300 - (Date.now() - loadSince)));
@@ -6430,7 +6443,7 @@ const F1Cut = (function(){
     $('cutKScr').textContent = fmt((data.ret || []).reduce((a, r) => a + n(r.qty), 0));
     $('cutKPending').textContent = fmt((data.pending || []).reduce((a, p) => a + n(p.out), 0));
     $('cutFlowPend').classList.toggle('is-current', (data.pending || []).some(p => n(p.days) > (n(data.overdueDays) || 7)));
-    renderDays(); renderLots(); renderSend(); renderPend();
+    renderPlan(); renderDays(); renderLots(); renderSend(); renderPend();
   }
 
   const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
@@ -6466,6 +6479,30 @@ const F1Cut = (function(){
   };
 
   // ตัดรุ่นอะไรไป: วัน → โต๊ะ A / B
+  // แผนการตัด vs ตัดได้จริง (ต่อวัน)
+  function renderPlan(){
+    const box = $('cutPlan');
+    if (!Array.isArray(data.plans)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ แล้ว Deploy เป็น New version</p>'; return; }
+    if (!data.plans.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มีแผนตัดในช่วงนี้</p>'; return; }
+    const dates = Array.from(new Set(data.plans.map(p => p.date))).sort().reverse();
+    box.innerHTML = dates.map(d => {
+      const plan = data.plans.filter(p => p.date === d);
+      const cutDay = {}; data.cuts.filter(c => c.date === d).forEach(c => { cutDay[c.lot] = (cutDay[c.lot] || 0) + n(c.qty); });
+      const planned = new Set(plan.map(p => p.lot));
+      const extra = Object.keys(cutDay).filter(l => !planned.has(l));
+      const done = plan.filter(p => cutDay[p.lot] > 0).length;
+      const row = (x, tag) => { const L = lotOf(x.lot), ship = x.shipment || L.shipment;
+        return `<button type="button" class="cut-item" data-cut-lot="${esc(x.lot)}"><div style="min-width:0;flex:1"><div class="m">${esc(x.model || L.model || '-')}</div>
+          <div class="s">LOT ${esc(x.lot)}${ship ? ' · กำหนดส่ง ' + dmy(ship) : ''}</div></div>
+          <div class="q">${tag}<span class="cut-go" aria-hidden="true">›</span></div></button>`; };
+      const items = plan.map(p => row(p, cutDay[p.lot] > 0 ? `<span class="cut-st ok">ตัดแล้ว ${fmt(cutDay[p.lot])}</span>` : '<span class="cut-st no">ยังไม่ได้ตัด</span>')).join('');
+      const extraHtml = extra.length ? `<div class="cut-col" style="border-top:1px solid #F1F5F9"><div class="cut-col-h"><span class="cut-tag b">ตัดนอกแผน</span><span class="cut-col-sum">${extra.length} รุ่น</span></div>
+          ${extra.map(l => { const c = data.cuts.find(x => x.lot === l && x.date === d) || {}; return row({ lot: l, model: c.model, shipment: c.shipment }, `<span class="cut-st ex">ตัด ${fmt(cutDay[l])}</span>`); }).join('')}</div>` : '';
+      return `<div class="cut-day"><div class="cut-day-h"><b>${dmy(d)}</b><span>แผน ${plan.length} รุ่น · ตัดแล้ว ${done} · ยังไม่ได้ตัด ${plan.length - done}${extra.length ? ` · นอกแผน ${extra.length}` : ''}</span></div>
+        <div class="cut-col"><div class="cut-col-h"><span class="cut-tag">ตามแผน</span><span class="cut-col-sum">${done} / ${plan.length} รุ่น</span></div>
+          <div class="cut-planbar" aria-hidden="true"><span style="width:${Math.round(done / plan.length * 100)}%"></span></div>${items}</div>${extraHtml}</div>`;
+    }).join('');
+  }
   function renderDays(){
     const box = $('cutDays');
     if (!Array.isArray(data.cuts)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่แล้ว Deploy เป็น New version</p>'; return; }
