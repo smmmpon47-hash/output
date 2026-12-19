@@ -2177,6 +2177,11 @@
 
     <div id="washErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
 
+    <section class="card soft p-5" aria-labelledby="washTodayTitle">
+      <div class="flex flex-wrap items-end justify-between gap-2"><div><p id="washTodayTitle" class="text-base font-bold text-slate-800">งานวันนี้</p><p class="text-[12px] text-slate-500 mt-1">รับจากเย็บ ส่งฟอก และรับฟอก รุ่นไหน เท่าไร · วันสุดท้ายของช่วงที่เลือก</p></div></div>
+      <div id="washToday" class="mt-3"><div class="cut-skel"></div></div>
+    </section>
+
     <section class="card soft p-5" aria-labelledby="washFlowTitle">
       <div class="mb-4"><p id="washFlowTitle" class="text-base font-bold text-slate-800">งานเดินถึงไหนแล้ว</p><p class="text-[12px] text-slate-500 mt-1">รับเย็บ / ส่งฟอก / รับฟอก เป็นยอดตามวันที่เลือก · คัดแยกรอส่ง กับ ค้างฟอก เป็นยอดค้างตอนนี้</p></div>
       <div class="wash-flow">
@@ -7045,10 +7050,10 @@ const F1Wash = (function(){
   async function load(silent){
     if (!ready()){
       err('ยังไม่ได้ตั้งค่า WASHING_API_URL (URL ของ Apps Script ชีตแผนกฟอก)');
-      ['washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<p class="wash-empty">รอเชื่อมชีตแผนกฟอก</p>');
+      ['washToday', 'washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<p class="wash-empty">รอเชื่อมชีตแผนกฟอก</p>');
       return;
     }
-    if (!silent && !data) ['washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>');
+    if (!silent && !data) ['washToday', 'washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>');
     try {
       const j = await fetchDash($('washFrom').value, $('washTo').value);
       data = j; err('');
@@ -7081,7 +7086,27 @@ const F1Wash = (function(){
     $('washKWipHint').textContent = wip ? `ค้างที่โรงฟอก ${fmt(cnt(l => l.wip > 0))} LOT` : 'ค้างที่โรงฟอกตอนนี้';
     const up = data.updated ? new Date(data.updated) : null;
     $('washUpdated').textContent = 'ยอดจากหน้ากรอกแผนกฟอก' + (up ? ` · อัปเดต ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')} น.` : '');
-    renderLots(); renderVendors(); renderDaily();
+    renderToday(); renderLots(); renderVendors(); renderDaily();
+  }
+
+  function renderToday(){
+    const day = $('washTo').value || data.today;
+    const isToday = day === data.today;
+    $('washTodayTitle').textContent = isToday ? 'งานวันนี้' : 'งานวันที่ ' + thDay(day);
+    const list = data.entries.filter(e => e.date === day);
+    const col = (kind, title, tag, showVendor) => {
+      const m = {};
+      list.filter(e => e.kind === kind).forEach(e => {
+        const k = e.lot + '|' + (showVendor ? e.vendor : '');
+        const x = m[k] || (m[k] = { lot: e.lot, model: e.model, vendor: e.vendor, qty: 0 });
+        x.qty += n(e.qty);
+      });
+      const items = Object.values(m).sort((a, b) => b.qty - a.qty);
+      const total = items.reduce((a, x) => a + x.qty, 0);
+      return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag ${tag}">${title}</span><span class="cut-col-sum">${fmt(total)} ตัว</span></div>
+        ${items.length ? items.map(x => `<div class="cut-item"><div><p class="m">${esc(x.model || '-')}</p><p class="s">LOT ${esc(x.lot)}${showVendor && x.vendor ? ' · ' + esc(x.vendor) : ''}</p></div><span class="q">${fmt(x.qty)}</span></div>`).join('') : '<p class="cut-none">ไม่มี</p>'}</div>`;
+    };
+    $('washToday').innerHTML = `<div class="cut-day"><div class="cut-cols">${col('recv', 'รับจากเย็บ', '', false)}${col('sent', 'ส่งฟอก', 'emb', true)}${col('ret', 'รับฟอก', 'b', true)}</div></div>`;
   }
 
   function tabSet(k){ tab = k; renderLots(); }
