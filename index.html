@@ -1249,7 +1249,7 @@
     </a>
     <a class="nav-item" href="#washing" data-nav="washing" title="Washing Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>
-      <span class="nav-text">Washing Dept</span><span class="nav-tag">เร็ว ๆ นี้</span>
+      <span class="nav-text">Washing Dept</span>
     </a>
     <a class="nav-item" href="#finishing" data-nav="finishing" title="Finishing Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
@@ -2082,10 +2082,114 @@
 </div>
 
 <div class="shell app-view hide px-3 md:px-6 pt-4 md:pt-6" data-view="washing">
-  <div class="card soft p-6 md:p-8 max-w-3xl">
-    <p class="text-xs font-semibold text-amber-700">กำลังพัฒนา</p>
-    <h1 class="pg-title mt-1">Washing Dept</h1>
-    <p class="text-sm text-slate-500 mt-2">พื้นที่สำหรับข้อมูลแผนกฟอก จะเพิ่มเมื่อเริ่มเก็บข้อมูลของแผนก</p>
+  <style>
+    .wash-flow{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+    .wash-flow .cut-flow-step.is-sort{ border-color:#FDE68A; background:#FFFDF5; }
+    .wash-flow .cut-flow-step.is-sort .cut-flow-no{ background:#FEF3C7; color:#92400E; }
+    .wash-flow .cut-flow-step.is-sort .cut-flow-value{ color:#B45309; }
+    html.dark .wash-flow .cut-flow-step.is-sort{ background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.35); }
+    html.dark .wash-flow .cut-flow-step.is-sort .cut-flow-value{ color:#FCD34D; }
+    .wash-wrap{ overflow-x:auto; margin:0 -4px; padding:0 4px; }
+    .wash-tbl{ width:100%; border-collapse:collapse; font-size:14px; }
+    .wash-tbl th{ text-align:left; font-size:11px; font-weight:700; color:#64748B; padding:8px 10px; border-bottom:1px solid #E2E8F0; white-space:nowrap; }
+    .wash-tbl td{ padding:10px; border-bottom:1px solid #F1F5F9; white-space:nowrap; color:#334155; vertical-align:middle; }
+    .wash-tbl .num{ text-align:right; font-variant-numeric:tabular-nums; }
+    .wash-tbl td.lot b{ color:#0F172A; } .wash-tbl td.lot small{ display:block; font-size:12px; color:#64748B; }
+    .wash-tbl td.sort{ color:#B45309; font-weight:800; } .wash-tbl td.wip{ color:#B91C1C; font-weight:800; }
+    .wash-tbl td.zero{ color:#CBD5E1; font-weight:600; }
+    .wash-tbl tfoot td{ font-weight:800; color:#0F172A; border-top:1.5px solid #E2E8F0; border-bottom:0; }
+    .wash-prog{ display:inline-flex; align-items:center; gap:8px; }
+    .wash-prog i{ width:70px; height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden; display:inline-block; }
+    .wash-prog i > span{ display:block; height:100%; background:#2563EB; border-radius:3px; }
+    .wash-day{ font-size:12px; font-weight:800; border-radius:999px; padding:2px 9px; background:#F1F5F9; color:#475569; }
+    .wash-day.warn{ background:#FEF3C7; color:#92400E; } .wash-day.late{ background:#FFE4E6; color:#BE123C; } .wash-day.done{ background:#D1FAE5; color:#047857; }
+    .wash-vend{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+    .wash-vend > div{ border:1px solid #E2E8F0; border-radius:16px; padding:12px 14px; background:#fff; }
+    .wash-vend .n{ font-size:14px; font-weight:800; color:#0F172A; }
+    .wash-vend .v{ font-size:22px; font-weight:800; color:#B91C1C; font-variant-numeric:tabular-nums; margin-top:2px; }
+    .wash-vend .v small{ font-size:12px; font-weight:600; color:#64748B; }
+    .wash-vend .s{ font-size:12px; color:#64748B; margin-top:2px; }
+    .wash-empty{ font-size:13px; color:#94A3B8; padding:10px 0; text-align:center; }
+    html.dark .wash-tbl th{ color:#94A3B8; border-color:var(--d-line2); } html.dark .wash-tbl td{ color:#CBD5E1; border-color:var(--d-line2); }
+    html.dark .wash-tbl td.lot b, html.dark .wash-tbl tfoot td, html.dark .wash-vend .n{ color:#F1F5F9; }
+    html.dark .wash-tbl td.zero{ color:#475569; } html.dark .wash-tbl td.sort{ color:#FCD34D; } html.dark .wash-tbl td.wip, html.dark .wash-vend .v{ color:#FDA4AF; }
+    html.dark .wash-vend > div{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .wash-prog i{ background:rgba(255,255,255,.1); } html.dark .wash-prog i > span{ background:#D6B97B; }
+    html.dark .wash-day{ background:var(--d-card); color:#CBD5E1; }
+    @media(max-width:900px){ .wash-flow{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } .wash-flow .cut-flow-step:nth-child(3)::after{ display:none; } }
+    @media(max-width:560px){ .wash-flow{ grid-template-columns:repeat(2,minmax(0,1fr)); } .wash-flow .cut-flow-step:nth-child(3)::after{ display:grid; } .wash-flow .cut-flow-step:nth-child(2n)::after{ display:none; } .wash-flow .cut-flow-step{ padding:13px; } .wash-flow .cut-flow-value{ font-size:23px; } }
+  </style>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="pg-title">งานของแผนกฟอก</h1>
+        <p class="text-sm text-slate-500 mt-1" id="washUpdated">ยอดจากหน้ากรอกแผนกฟอก: รับจากเย็บ · ส่งฟอก · รับฟอก</p>
+      </div>
+      <div class="cut-ctrls">
+        <div class="dp">
+          <input type="date" id="washFrom" class="hide" tabindex="-1" aria-hidden="true">
+          <input type="date" id="washTo" class="hide" tabindex="-1" aria-hidden="true">
+          <button type="button" id="washDpBtn" class="dp-btn" onclick="F1WashDatePick.toggle()" aria-haspopup="dialog" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+            <span id="washDpBtnText">7 วันล่าสุด</span>
+            <svg class="dp-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div id="washDpPop" class="dp-pop" role="dialog" aria-label="เลือกช่วงวันที่">
+            <p class="dp-title">เลือกช่วงวันที่</p>
+            <div class="dp-presets" id="washDpPresets"></div>
+            <div class="dp-nav">
+              <button type="button" class="dp-arrow" onclick="F1WashDatePick.move(-1)" aria-label="เดือนก่อน"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <p id="washDpMonth" class="dp-month">-</p>
+              <button type="button" class="dp-arrow" onclick="F1WashDatePick.move(1)" aria-label="เดือนถัดไป"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+            <div class="dp-week"><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span><span>อา</span></div>
+            <div id="washDpGrid" class="dp-grid"></div>
+            <div class="dp-foot">
+              <p class="dp-range"><span>ช่วง</span> <b id="washDpRange">-</b></p>
+              <div class="dp-actions">
+                <button type="button" class="dp-cancel" onclick="F1WashDatePick.close()">ยกเลิก</button>
+                <button type="button" id="washDpApply" class="dp-apply" onclick="F1WashDatePick.apply()">ใช้งาน</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="washErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
+
+    <section class="card soft p-5" aria-labelledby="washFlowTitle">
+      <div class="mb-4"><p id="washFlowTitle" class="text-base font-bold text-slate-800">งานเดินถึงไหนแล้ว</p><p class="text-[12px] text-slate-500 mt-1">รับเย็บ / ส่งฟอก / รับฟอก เป็นยอดตามวันที่เลือก · คัดแยกรอส่ง กับ ค้างฟอก เป็นยอดค้างตอนนี้</p></div>
+      <div class="wash-flow">
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">1</span>รับจากเย็บ</p><p class="cut-flow-value"><span id="washKRecv">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
+        <div class="cut-flow-step is-sort"><p class="cut-flow-label"><span class="cut-flow-no">2</span>คัดแยก / รอส่ง</p><p class="cut-flow-value"><span id="washKSort">-</span> <small>ตัว</small></p><p class="cut-flow-hint" id="washKSortHint">ค้างตอนนี้</p></div>
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">3</span>ส่งฟอก</p><p class="cut-flow-value"><span id="washKSent">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
+        <div class="cut-flow-step is-current"><p class="cut-flow-label"><span class="cut-flow-no">4</span>ค้างฟอก</p><p class="cut-flow-value"><span id="washKWip">-</span> <small>ตัว</small></p><p class="cut-flow-hint" id="washKWipHint">ค้างที่โรงฟอกตอนนี้</p></div>
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">5</span>รับฟอก</p><p class="cut-flow-value"><span id="washKRet">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
+      </div>
+    </section>
+
+    <div class="card soft p-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-base font-bold text-slate-800">ติดตามงานแต่ละรุ่น</p>
+          <p class="text-[12px] text-slate-500">ยอดสะสมทุกวันของแต่ละ LOT · WIP Day นับจากวันส่งฟอกครั้งแรก ถึงวันรับครบ (ยังค้างนับถึงวันนี้)</p>
+        </div>
+      </div>
+      <div class="cut-ltabs" role="tablist" aria-label="กรองตามขั้นตอน" id="washTabs"></div>
+      <div id="washLots" class="wash-wrap mt-2"><div class="cut-skel"></div><div class="cut-skel"></div></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">ค้างฟอกแยกตามโรงฟอก</p>
+      <p class="text-[12px] text-slate-500">ยอดที่ส่งไปแล้วยังไม่ได้รับกลับ ตอนนี้</p>
+      <div id="washVendors" class="mt-3"><div class="cut-skel"></div></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">รับฟอกรายวัน</p>
+      <p class="text-[12px] text-slate-500">ยอดต่อวัน และรับฟอกสะสม · ตามช่วงวันที่ที่เลือก</p>
+      <div id="washDaily" class="wash-wrap mt-3"><div class="cut-skel"></div></div>
+    </div>
   </div>
 </div>
 
@@ -2285,6 +2389,8 @@ const REPAIR_API_URL = "https://script.google.com/macros/s/AKfycbzavJ88xJPcMo3rB
 const ETON_API_URL = "https://script.google.com/macros/s/AKfycbxaZJdIAeQPMg47LkdLVGkNI2eSXQBMutMtBW4aJvMzt5i0gBKENj_fBHc7UCR0Iu8F/exec";
 // Cutting Web App (Google Sheet แผนกตัด แยกจาก Production) · Deploy แล้ววาง /exec URL แทนข้อความนี้
 const CUTTING_API_URL = "https://script.google.com/macros/s/AKfycbxkxFZSgJmSNCmekNZHzGsprp5RwKfnGVlHZYBQRFQtnJl-tVp9TukhHz0zO5UBuUP47Q/exec";
+// Washing Web App (Google Sheet แผนกฟอก แยกจาก Production / แผนกตัด) · Deploy แล้ววาง /exec URL แทนข้อความนี้
+const WASHING_API_URL = "PASTE_WASHING_WEB_APP_URL_HERE";
 const LIFF_ID = "2011181755-bLeCO8Hs";
 
 /* ผังไลน์: ตำแหน่งกรอบ (หน่วยเป็น % ของรูป) */
@@ -6218,6 +6324,13 @@ const F1CutDatePick = window.F1CutDatePick = makeDatePick({
   set: (a, b) => { el('cutFrom').value = a; el('cutTo').value = b || a; F1Cut.custom(); }
 });
 
+// แผนกฟอก (ปฏิทินแบบเดียวกัน)
+const F1WashDatePick = window.F1WashDatePick = makeDatePick({
+  ids: { btn:'washDpBtn', text:'washDpBtnText', pop:'washDpPop', presets:'washDpPresets', month:'washDpMonth', grid:'washDpGrid', range:'washDpRange', apply:'washDpApply' },
+  get: () => { const a = el('washFrom').value, b = el('washTo').value; return [a, b && b !== a ? b : '']; },
+  set: (a, b) => { el('washFrom').value = a; el('washTo').value = b || a; F1Wash.custom(); }
+});
+
 const F1Motion = (function(){
   const SEL = '.card, .pr-step, .mh-run, .sew-tabs, .pg-title, .mh-strip';
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -6865,6 +6978,173 @@ const F1Cut = (function(){
   return { trackTabSet, trackMore, find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
 })();
 
+/* =========================================================
+   WASHING DEPT — ข้อมูลจาก Google Sheet แผนกฟอก (WASHING_API_URL · ?action=getDashboard)
+   หน้า #washing + ช่อง Washing ในการ์ด LOT ของหน้าค้นหา
+   Flow: รับจากเย็บ → คัดแยก / รอส่ง → ส่งฟอก → ค้างฟอก → รับฟอก
+   ========================================================= */
+const F1Wash = (function(){
+  let data = null, allLots = null, allAt = 0, allPromise = null, bound = false, tab = 'open';
+  const $ = id => document.getElementById(id);
+  const ready = () => typeof WASHING_API_URL === 'string' && WASHING_API_URL.indexOf('http') === 0;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dm = s => !s ? '-' : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) : String(s);
+  const n = v => Number(v) || 0;
+  const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const thDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? `${+s.slice(8, 10)} ${TH_M[+s.slice(5, 7) - 1]} ${String(+s.slice(0, 4) + 543).slice(-2)}` : (s || '-');
+  const cell = (v, cls) => `<td class="num ${n(v) ? cls || '' : 'zero'}">${n(v) ? fmt(v) : '0'}</td>`;
+  const TABS = [
+    ['open', 'งานค้าง', l => l.sorting > 0 || l.wip > 0],
+    ['sort', 'คัดแยก / รอส่ง', l => l.sorting > 0],
+    ['wash', 'ค้างฟอก', l => l.wip > 0],
+    ['done', 'รับฟอกครบ', l => !l.sorting && !l.wip && l.ret > 0],
+    ['all', 'ทั้งหมด', () => true]
+  ];
+
+  async function fetchDash(from, to){
+    const res = await fetch(`${WASHING_API_URL}?action=getDashboard&from=${from || ''}&to=${to || ''}&_=${Date.now()}`, { cache: 'no-store' });
+    const j = await res.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'load failed');
+    return j;
+  }
+  function err(msg){ const e = $('washErr'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); }
+
+  function custom(){ return load(); }
+  async function load(silent){
+    if (!ready()){
+      err('ยังไม่ได้ตั้งค่า WASHING_API_URL (URL ของ Apps Script ชีตแผนกฟอก)');
+      ['washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<p class="wash-empty">รอเชื่อมชีตแผนกฟอก</p>');
+      return;
+    }
+    if (!silent && !data) ['washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>');
+    try {
+      const j = await fetchDash($('washFrom').value, $('washTo').value);
+      data = j; err('');
+      allLots = {}; j.lots.forEach(l => allLots[String(l.lot).toUpperCase()] = l); allAt = Date.now();
+      render();
+    } catch (e){
+      if (!silent) err('โหลดข้อมูลแผนกฟอกไม่ได้ ตรวจเน็ตหรือ WASHING_API_URL แล้วลองใหม่');
+    }
+  }
+
+  function dayPill(l){
+    if (!l.firstSend) return '<span class="wash-day">-</span>';
+    const d = n(l.wipDays);
+    if (!l.wip) return `<span class="wash-day done">${fmt(d)} วัน</span>`;
+    return `<span class="wash-day ${d > 14 ? 'late' : d > 7 ? 'warn' : ''}">${fmt(d)} วัน</span>`;
+  }
+
+  function render(){
+    if (!data) return;
+    const sum = k => data.daily.reduce((a, d) => a + n(d[k]), 0);
+    const lots = data.lots;
+    const sort = lots.reduce((a, l) => a + n(l.sorting), 0), wip = lots.reduce((a, l) => a + n(l.wip), 0);
+    $('washKRecv').textContent = fmt(sum('recv'));
+    $('washKSent').textContent = fmt(sum('sent'));
+    $('washKRet').textContent = fmt(sum('ret'));
+    $('washKSort').textContent = fmt(sort);
+    $('washKWip').textContent = fmt(wip);
+    const cnt = f => lots.filter(f).length;
+    $('washKSortHint').textContent = sort ? `ค้างตอนนี้ ${fmt(cnt(l => l.sorting > 0))} LOT` : 'ค้างตอนนี้';
+    $('washKWipHint').textContent = wip ? `ค้างที่โรงฟอก ${fmt(cnt(l => l.wip > 0))} LOT` : 'ค้างที่โรงฟอกตอนนี้';
+    const up = data.updated ? new Date(data.updated) : null;
+    $('washUpdated').textContent = 'ยอดจากหน้ากรอกแผนกฟอก' + (up ? ` · อัปเดต ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')} น.` : '');
+    renderLots(); renderVendors(); renderDaily();
+  }
+
+  function tabSet(k){ tab = k; renderLots(); }
+  function renderLots(){
+    const lots = data.lots;
+    $('washTabs').innerHTML = TABS.map(([k, t, f]) =>
+      `<button type="button" role="tab" class="cut-ltab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" onclick="F1Wash.tabSet('${k}')">${t}<span class="c">${fmt(lots.filter(f).length)}</span></button>`).join('');
+    const f = (TABS.find(x => x[0] === tab) || TABS[0])[2];
+    const list = lots.filter(f).sort((a, b) => n(b.wip) - n(a.wip) || n(b.sorting) - n(a.sorting) || (b.last || '').localeCompare(a.last || ''));
+    if (!list.length){ $('washLots').innerHTML = `<p class="wash-empty">${lots.length ? 'ไม่มี LOT ในกลุ่มนี้' : 'ยังไม่มีข้อมูลจากหน้ากรอกแผนกฟอก'}</p>`; return; }
+    const tot = k => list.reduce((a, l) => a + n(l[k]), 0);
+    $('washLots').innerHTML = `<table class="wash-tbl">
+      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th>1st Date</th><th>Last Date</th><th>WIP Day</th></tr></thead>
+      <tbody>${list.map(l => {
+        const pct = l.order ? Math.min(100, Math.round(n(l.ret) / l.order * 100)) : 0;
+        return `<tr>
+          <td class="lot"><b>${esc(l.lot)}</b><small>${esc(l.model || '-')}</small></td>
+          <td class="num">${l.order ? fmt(l.order) : '-'}</td>
+          ${cell(l.recv)}${cell(l.sorting, 'sort')}${cell(l.sent)}${cell(l.wip, 'wip')}
+          <td><span class="wash-prog"><i><span style="width:${pct}%"></span></i><b>${fmt(l.ret)}</b>${l.order ? `<small class="text-slate-400">/ ${fmt(l.order)}</small>` : ''}</span></td>
+          <td>${esc(l.vendor || '-')}</td>
+          <td>${dm(l.firstSend)}</td><td>${dm(l.lastRet)}</td>
+          <td>${dayPill(l)}</td></tr>`;
+      }).join('')}</tbody>
+      <tfoot><tr><td>รวม ${fmt(list.length)} LOT</td><td></td><td class="num">${fmt(tot('recv'))}</td><td class="num">${fmt(tot('sorting'))}</td><td class="num">${fmt(tot('sent'))}</td><td class="num">${fmt(tot('wip'))}</td><td>${fmt(tot('ret'))}</td><td colspan="4"></td></tr></tfoot>
+    </table>`;
+  }
+
+  function renderVendors(){
+    const m = {};
+    data.lots.filter(l => l.wip > 0).forEach(l => {
+      const k = l.vendor || 'ไม่ระบุ';
+      const v = m[k] || (m[k] = { name: k, wip: 0, lots: 0, maxDays: 0 });
+      v.wip += n(l.wip); v.lots++; v.maxDays = Math.max(v.maxDays, n(l.wipDays));
+    });
+    const list = Object.values(m).sort((a, b) => b.wip - a.wip);
+    $('washVendors').innerHTML = list.length
+      ? `<div class="wash-vend">${list.map(v => `<div><p class="n">${esc(v.name)}</p><p class="v">${fmt(v.wip)} <small>ตัว</small></p><p class="s">${fmt(v.lots)} LOT · ค้างนานสุด ${fmt(v.maxDays)} วัน</p></div>`).join('')}</div>`
+      : '<p class="wash-empty">ไม่มีงานค้างที่โรงฟอก</p>';
+  }
+
+  function renderDaily(){
+    const days = data.daily;
+    if (!days.length){ $('washDaily').innerHTML = '<p class="wash-empty">ไม่มีการบันทึกในช่วงวันที่ที่เลือก</p>'; return; }
+    let acc = 0;
+    const rows = days.map(d => { acc += n(d.ret); return { ...d, acc }; }).reverse();
+    $('washDaily').innerHTML = `<table class="wash-tbl">
+      <thead><tr><th>วันที่</th><th class="num">รับจากเย็บ</th><th class="num">ส่งฟอก</th><th class="num">รับฟอก @วัน</th><th class="num">รับฟอกสะสม</th></tr></thead>
+      <tbody>${rows.map(d => `<tr><td>${thDay(d.date)}</td>${cell(d.recv)}${cell(d.sent)}<td class="num"><b>${fmt(d.ret)}</b></td><td class="num">${fmt(d.acc)}</td></tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  function enter(){
+    if (!bound){
+      bound = true;
+      setInterval(() => { if (!document.querySelector('.shell[data-view="washing"]').classList.contains('hide')) load(true); }, 5 * 60 * 1000);
+    }
+    if (!$('washFrom').value){
+      const t = new Date(), f = new Date(t); f.setDate(t.getDate() - 6);
+      $('washFrom').value = iso(f); $('washTo').value = iso(t);
+      if (window.F1WashDatePick) F1WashDatePick.sync();
+    }
+    load();
+  }
+
+  /* ---------- ช่อง Washing ในการ์ด LOT (หน้าค้นหา) ---------- */
+  function ensureLots(){
+    if (!ready()) return Promise.resolve(null);
+    if (allLots && Date.now() - allAt < 5 * 60 * 1000) return Promise.resolve(allLots);
+    if (!allPromise){
+      allPromise = fetchDash('', '').then(j => {
+        allLots = {}; j.lots.forEach(l => allLots[String(l.lot).toUpperCase()] = l); allAt = Date.now();
+        return allLots;
+      }).catch(() => allLots).finally(() => { allPromise = null; });
+    }
+    return allPromise;
+  }
+  // ยอดหลักของช่อง Washing = รับฟอกสะสม เทียบ PO
+  function step(lot){
+    const l = allLots && allLots[String(lot || '').toUpperCase()];
+    if (!l || !(n(l.recv) || n(l.sent) || n(l.ret))) return null;
+    return { total: n(l.ret), first: l.firstSend || l.firstRecv, last: l.lastRet || l.last };
+  }
+  function extra(lot){
+    const l = allLots && allLots[String(lot || '').toUpperCase()];
+    if (!l) return '';
+    const parts = [];
+    if (n(l.sorting)) parts.push(`คัดแยก / รอส่ง ${fmt(l.sorting)}`);
+    if (n(l.wip)) parts.push(`ค้างฟอก ${fmt(l.wip)}${l.vendor ? ' (' + esc(l.vendor) + ')' : ''} · ${fmt(l.wipDays)} วัน`);
+    return parts.length ? `<p class="text-[12px] text-slate-500 mt-1">${parts.join(' · ')}</p>` : '';
+  }
+
+  return { enter, custom, tabSet, ensureLots, step, extra };
+})();
+
 /* =======================================================
    APP NAV — เมนูซ้าย + สลับหน้า (#sewing = Dashboard เดิม เป็นหน้าเริ่มต้น)
    ======================================================= */
@@ -6917,6 +7197,7 @@ const F1Nav = (function(){
     if (view === 'search' || view === 'plan') F1MH.enter(view, arg);
     if (view === 'oee') F1OEE.enter(arg);
     if (view === 'cutting') F1Cut.enter();
+    if (view === 'washing') F1Wash.enter();
     // motion ตอนสลับหน้า: หน้าค้นหา / แผน เล่นหลังข้อมูลขึ้น (ใน F1MH) · Dashboard เล่นเมื่อโหลดรอบแรกเสร็จแล้ว
     const node = document.querySelector('.shell[data-view="' + view + '"]');
     if (view === 'sewing'){ if (window.__f1DashReady) F1Motion.enter(node, { soft: true }); }
@@ -7014,7 +7295,7 @@ const F1MH = (function(){
   }
 
   /* ---------- หน้า: ค้นหารุ่นงาน / LOT (Process) ---------- */
-  // ข้อมูลแผนกเย็บ (ยอดรายชั่วโมง) + Cutting (ยอดตัดสะสมจากชีตแผนกตัด) · Washing / Finishing ยังเป็นช่องรอข้อมูลแผนก
+  // ข้อมูลแผนกเย็บ (ยอดรายชั่วโมง) + Cutting (ยอดตัดสะสมจากชีตแผนกตัด) + Washing (รับฟอกสะสมจากชีตแผนกฟอก) · Finishing ยังเป็นช่องรอข้อมูลแผนก
   const daysTo = s => Math.round((parseYmd(s) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
   function stepBox(title, step, po, emptyText, extra){
     const full = !!(step && po && step.total >= po);
@@ -7050,7 +7331,7 @@ const F1MH = (function(){
       <div class="pr-steps">
         ${stepBox('Cutting', F1Cut.step(l.lot), po, 'ยังไม่มียอดตัด')}
         ${stepBox('Sewing', l.sew, po, 'ยังไม่เริ่มเย็บ', sewExtra)}
-        ${stepBox('Washing', null, po, 'รอข้อมูลแผนก Washing')}
+        ${stepBox('Washing', F1Wash.step(l.lot), po, 'ยังไม่มียอดแผนกฟอก', F1Wash.extra(l.lot))}
         ${stepBox('Finishing', null, po, 'รอข้อมูลแผนก Finishing')}
       </div>
       <div class="flex flex-wrap gap-2"><a href="#plan/${encodeURIComponent(l.style)}" class="inline-flex items-center h-10 px-4 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-100">ประวัติรุ่น ${esc(l.style)} &amp; วางแผน</a></div>
@@ -7060,7 +7341,7 @@ const F1MH = (function(){
     const list = el('mhProcList'), hint = el('mhSearchHint');
     if (!data){ hint.textContent = 'กำลังโหลด...'; list.innerHTML = ''; await load(); }
     if (!data){ hint.textContent = ''; list.innerHTML = msgCard(loadError, 'warn'); return; }
-    await F1Cut.ensureLots(); // ยอดตัดสะสม (ชีตแผนกตัด) สำหรับช่อง Cutting
+    await Promise.all([F1Cut.ensureLots(), F1Wash.ensureLots()]); // ยอดตัดสะสม (ชีตแผนกตัด) + ยอดแผนกฟอก สำหรับช่อง Cutting / Washing
     const lots = (data.lots || []).filter(l => l.sew || l.plan); // หน้านี้ใช้ข้อมูลแผนกเย็บ (ยอดเย็บ + แผนเย็บ)
     const q = el('mhSearchInput').value.trim().toUpperCase().replace(/\s+/g, '');
     if (!q){
