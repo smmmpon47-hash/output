@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261219-1300">
+<meta name="app-version" content="20261219-1400">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261219-1300';
+  var mine = '20261219-1400';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1893,17 +1893,7 @@
     .cut-badge.st-toSew{ background:#E0E7FF; color:#3730A3; } .cut-badge.st-cutting{ background:#ECFEFF; color:#155E75; }
     .cut-badge.st-done{ background:#D1FAE5; color:#047857; }
     .cut-trk-miss{ margin:6px 0 0; min-height:19px; font-size:12.5px; font-weight:700; color:#BE123C; }
-    .cut-steps{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:auto; padding-top:10px; flex-wrap:nowrap; }
-    @media (max-width:640px){ .cut-steps{ flex-wrap:wrap; } }
-    .cut-step{ display:inline-flex; flex-direction:column; border:1px solid #E2E8F0; border-radius:10px; padding:4px 9px; background:#F8FAFC; color:#94A3B8; box-sizing:border-box; flex:0 1 130px; min-width:0; height:48px; justify-content:center; }
-    @media (max-width:640px){ .cut-step{ flex:0 0 118px; } }
-    .cut-arrow{ flex:none; }
-    .cut-step small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .cut-step b{ font-size:12px; font-weight:800; } .cut-step small{ font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
-    .cut-step.ok{ background:#ECFDF5; border-color:#A7F3D0; color:#047857; }
-    .cut-step.now{ background:#FFF7ED; border-color:#FDBA74; color:#9A3412; }
-    .cut-arrow{ color:#CBD5E1; font-weight:800; }
-    .cut-srcbar{ display:flex; height:14px; border-radius:7px; overflow:hidden; margin:10px 0 8px; gap:2px; background:#fff; }
+        .cut-srcbar{ display:flex; height:14px; border-radius:7px; overflow:hidden; margin:10px 0 8px; gap:2px; background:#fff; }
     .cut-srcbar > span{ display:block; height:100%; }
     .cut-srclg{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:#334155; margin-bottom:6px; }
     .cut-srclg i{ display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
@@ -1937,6 +1927,44 @@
     html.dark .cut-day-h b, html.dark .cut-item .m, html.dark .cut-item .q, html.dark .cut-col-sum{ color:#F1F5F9; }
     html.dark .cut-col + .cut-col, html.dark .cut-item{ border-color:var(--d-line2); }
     html.dark .cut-note{ background:rgba(245,158,11,.15); color:#FCD34D; }
+    .cut-stages{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:26px; margin-top:14px; }
+    .cut-stage{ position:relative; min-width:0; text-align:left; font:inherit; padding:12px 14px; border:1.5px solid #E2E8F0; border-radius:16px; background:#fff; cursor:pointer; }
+    .cut-stage:not(:last-child)::after{ content:'→'; position:absolute; right:-14px; top:50%; transform:translate(50%,-50%); color:#6366F1; font-size:22px; font-weight:800; line-height:1; pointer-events:none; }
+    .cut-stage .t{ display:block; font-size:13px; font-weight:700; color:#475569; }
+    .cut-stage .v{ display:block; font-size:26px; font-weight:800; color:#0F172A; line-height:1.15; font-variant-numeric:tabular-nums; }
+    .cut-stage .v small{ font-size:12px; font-weight:600; color:#64748B; }
+    .cut-stage.on{ border-color:#6366F1; background:#EEF2FF; box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+    .cut-stage.on .t{ color:#3730A3; }
+    .cut-stage-x{ display:flex; gap:14px; margin-top:10px; font-size:12.5px; }
+    .cut-stage-x button{ border:0; background:none; padding:0; font:inherit; font-weight:700; color:#64748B; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+    .cut-stage-x button.on{ color:#3730A3; }
+    .cut-stage.zero .v{ color:#CBD5E1; }
+    .cut-pane.hidden{ display:none; }
+    @media (max-width:760px){ .cut-stages{ display:flex; gap:20px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; } .cut-stages::-webkit-scrollbar{ display:none; } .cut-stage{ flex:0 0 104px; padding:9px 11px; } .cut-stage .t{ font-size:12px; white-space:nowrap; } .cut-stage .v{ font-size:22px; } .cut-stage:not(:last-child)::after{ right:-10px; font-size:18px; } .cut-step{ width:104px; } }
+    .cut-row{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 14px; align-items:center; width:100%; text-align:left; font:inherit; background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:10px 14px; margin-top:8px; cursor:pointer; }
+    .cut-row:hover{ border-color:#C7D2FE; }
+    .cut-row .m{ font-weight:800; font-size:14.5px; color:#0F172A; }
+    .cut-row .s{ font-size:12px; color:#64748B; }
+    .cut-row .w{ font-size:12px; font-weight:700; color:#BE123C; }
+    .cut-row .r{ text-align:right; font-size:12px; font-weight:700; color:#475569; white-space:nowrap; }
+    .cut-row .cut-steps{ grid-column:1 / -1; }
+    .cut-steps{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+    .cut-step{ display:inline-flex; flex-direction:column; justify-content:center; box-sizing:border-box; width:118px; height:42px; border:1px solid #E2E8F0; border-radius:10px; padding:2px 9px; background:#F8FAFC; color:#94A3B8; }
+    .cut-step b{ font-size:11.5px; font-weight:800; } .cut-step small{ font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cut-step.ok{ background:#ECFDF5; border-color:#A7F3D0; color:#047857; }
+    .cut-step.now{ background:#FFF7ED; border-color:#FB923C; color:#9A3412; }
+    .cut-arrow{ flex:none; width:22px; text-align:center; color:#94A3B8; font-size:16px; font-weight:800; }
+    @media (max-width:760px){ .cut-step{ width:calc(50% - 15px); } .cut-arrow{ width:18px; } }
+    .cut-sum{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; font-size:13.5px; color:#475569; }
+    .cut-sum b{ color:#0F172A; font-size:16px; font-variant-numeric:tabular-nums; }
+    .cut-sum-ar{ color:#94A3B8; font-weight:800; }
+    .cut-sum-pend{ margin-left:auto; padding:3px 10px; border-radius:999px; background:#F1F5F9; }
+    .cut-sum-pend.is-current{ background:#FEE2E2; color:#B91C1C; } .cut-sum-pend.is-current b{ color:#B91C1C; }
+    .cut-pane{ margin-top:12px; } .cut-pane-sub{ font-size:12px; color:#64748B; margin:0 0 10px; }
+    .cut-top{ position:fixed; right:22px; bottom:22px; z-index:60; width:46px; height:46px; border-radius:999px; border:0; background:#4F46E5; color:#fff; display:none; place-items:center; box-shadow:0 6px 18px rgba(79,70,229,.35); cursor:pointer; }
+    .cut-top.show{ display:grid; }
+    html.dark .cut-stage, html.dark .cut-row{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-stage .v, html.dark .cut-row .m{ color:#F1F5F9; }
+    html.dark .cut-stage.on{ border-color:#D6B97B; background:var(--d-card); } html.dark .cut-sum b{ color:#F1F5F9; } html.dark .cut-sum-pend{ background:var(--d-card2); }
     .cut-flow{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
     .cut-flow-step{ position:relative; min-width:0; padding:16px 18px; border:1px solid #E2E8F0; border-radius:18px; background:#fff; }
     .cut-flow-step:not(:last-child)::after{ content:'›'; position:absolute; right:-10px; top:50%; z-index:1; transform:translate(50%,-50%); width:20px; height:28px; display:grid; place-items:center; border:1px solid #E2E8F0; border-radius:999px; background:#fff; color:#94A3B8; font-size:20px; line-height:1; }
@@ -2012,66 +2040,42 @@
 
     <div id="cutErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
 
-    <section class="card soft p-5" aria-labelledby="cutFlowTitle">
-      <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
-        <div><p id="cutFlowTitle" class="text-base font-bold text-slate-800">งานเดินถึงไหนแล้ว</p><p class="text-[12px] text-slate-500 mt-1">สามขั้นแรกเป็นยอดตามวันที่เลือก · งานค้างเป็นยอดตอนนี้</p></div>
-      </div>
-      <div class="cut-flow">
-        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">1</span>ตัดแล้ว</p><p class="cut-flow-value"><span id="cutKCut">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
-        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">2</span>ส่งร้านปัก / สกรีน</p><p class="cut-flow-value"><span id="cutKEmb">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
-        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">3</span>รับกลับจากร้าน</p><p class="cut-flow-value"><span id="cutKScr">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ในช่วงวันที่เลือก</p></div>
-        <div class="cut-flow-step" id="cutFlowPend"><p class="cut-flow-label"><span class="cut-flow-no">!</span>ยังอยู่ที่ร้าน</p><p class="cut-flow-value"><span id="cutKPending">-</span> <small>ตัว</small></p><p class="cut-flow-hint">ยอดค้างทั้งหมดตอนนี้</p></div>
-      </div>
-    </section>
-
-    <div class="card soft p-5">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p class="text-base font-bold text-slate-800">ติดตามงานแต่ละรุ่น</p>
-          <p class="text-[12px] text-slate-500">ดูว่าแต่ละรุ่นค้างอยู่ขั้นไหน ตั้งแต่ตัดจนส่งลงเย็บครบ · นับวันจากวันแรกที่ตัด · แตะที่รุ่นเพื่อดูประวัติ</p>
-        </div>
+    <section class="card soft p-5" aria-labelledby="cutTrackTitle">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div><p id="cutTrackTitle" class="text-base font-bold text-slate-800">แต่ละรุ่นอยู่ขั้นไหน</p><p class="text-[12px] text-slate-500 mt-1">แตะกล่องขั้นตอนเพื่อดูรุ่นในขั้นนั้น · แตะที่รุ่นเพื่อดูประวัติ</p></div>
         <p class="text-[12px] text-slate-500" id="cutLeadAvg"></p>
       </div>
-      <div class="cut-ltabs" role="tablist" aria-label="กรองตามขั้นตอน" id="cutTrackTabs"></div>
-      <div id="cutTrack" class="mt-2"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+      <div class="cut-stages" role="tablist" aria-label="กรองตามขั้นตอน" id="cutTrackTabs"></div>
+      <div class="cut-stage-x" id="cutTrackX"></div>
+      <div id="cutTrack" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
       <button type="button" id="cutTrackMore" class="cut-more hidden" onclick="F1Cut.trackMore()"></button>
-    </div>
+    </section>
 
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">แผนการตัด</p>
-      <p class="text-[12px] text-slate-500">รุ่นที่ลงแผนไว้ เทียบกับที่ตัดได้จริงในวันนั้น · แตะที่รุ่นเพื่อดูประวัติ</p>
-      <div id="cutPlan" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
+    <section class="card soft p-5" aria-labelledby="cutDetTitle">
+      <p id="cutDetTitle" class="text-base font-bold text-slate-800">รายละเอียดตามวันที่เลือก</p>
+      <div class="cut-sum">
+        <span>ตัด <b id="cutKCut">-</b></span><span class="cut-sum-ar" aria-hidden="true">→</span>
+        <span>ส่งร้าน <b id="cutKEmb">-</b></span><span class="cut-sum-ar" aria-hidden="true">→</span>
+        <span>รับกลับ <b id="cutKScr">-</b></span>
+        <span id="cutFlowPend" class="cut-sum-pend">ค้างที่ร้านตอนนี้ <b id="cutKPending">-</b></span>
+      </div>
+      <div class="cut-ltabs" role="tablist" aria-label="หัวข้อรายละเอียด" id="cutDetTabs">
+        <button type="button" role="tab" class="cut-ltab on" data-pane="plan">แผน vs ตัดจริง</button>
+        <button type="button" role="tab" class="cut-ltab" data-pane="days">ตัดแยกโต๊ะ</button>
+        <button type="button" role="tab" class="cut-ltab" data-pane="sends">ส่ง / รับร้าน</button>
+        <button type="button" role="tab" class="cut-ltab" data-pane="pend">ค้างที่ร้าน</button>
+        <button type="button" role="tab" class="cut-ltab" data-pane="tables">คนต่อโต๊ะ</button>
+        <button type="button" role="tab" class="cut-ltab" data-pane="repair">งานซ่อม</button>
+      </div>
+      <div class="cut-pane" data-pane="plan"><p class="cut-pane-sub">รุ่นที่ลงแผนไว้ เทียบกับที่ตัดได้จริงในวันนั้น</p><div id="cutPlan" class="flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
+      <div class="cut-pane hidden" data-pane="days"><p class="cut-pane-sub">แยกตามวันและโต๊ะ หมายเหตุอยู่ท้ายกล่องของแต่ละวัน</p><div id="cutDays" class="flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
+      <div class="cut-pane hidden" data-pane="sends"><p class="cut-pane-sub">แยกตามวัน งาน และร้าน</p><div id="cutSends" class="flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
+      <div class="cut-pane hidden" data-pane="pend"><p class="cut-pane-sub" id="cutPendSub">ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่</p><div id="cutPend"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
+      <div class="cut-pane hidden" data-pane="tables"><p class="cut-pane-sub">ยอดตัดต่อคน แยกโต๊ะและวิธีปูผ้า</p><div id="cutTables"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
+      <div class="cut-pane hidden" data-pane="repair"><p class="cut-pane-sub">เปลี่ยนชิ้นงานกี่ตัว เสียจากต้นทางไหน · ตามวันที่เย็บเสร็จ</p><div id="cutRepair"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
+    </section>
 
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">งานตัดที่ได้จริง</p>
-      <p class="text-[12px] text-slate-500">แยกตามวันและโต๊ะตัด หมายเหตุอยู่ท้ายกล่องของแต่ละวัน · แตะที่รุ่นเพื่อดูประวัติทั้งหมด</p>
-      <div id="cutDays" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
-
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">ผลงานโต๊ะตัด</p>
-      <p class="text-[12px] text-slate-500">ยอดตัดต่อคน แยกโต๊ะและวิธีปูผ้า · ตามช่วงวันที่ที่เลือก</p>
-      <div id="cutTables" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
-
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">งานส่งร้าน และรับกลับ</p>
-      <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้าน · ตามช่วงวันที่ที่เลือก</p>
-      <div id="cutSends" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
-
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">งานตีกลับมาซ่อมจากไลน์เย็บ</p>
-      <p class="text-[12px] text-slate-500">เปลี่ยนชิ้นงานกี่ตัว เสียจากต้นทางไหน · ตามวันที่เย็บเสร็จในช่วงที่เลือก</p>
-      <div id="cutRepair" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
-
-    <div class="card soft p-5">
-      <p class="text-base font-bold text-slate-800">งานที่ยังอยู่ร้าน</p>
-      <p class="text-[12px] text-slate-500" id="cutPendSub">ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะที่งานเพื่อดูประวัติ</p>
-      <div id="cutPend" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
-    </div>
+    <button type="button" id="cutTop" class="cut-top" aria-label="กลับขึ้นด้านบน" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
 
   </div>
@@ -6561,14 +6565,16 @@ const F1Cut = (function(){
     const rows = (allData ? allData.lots : data.lots).map(L => Object.assign({ L }, trackOf(L)));
     const cnt = { all: rows.length }; TRACK_TABS.forEach(([k]) => { if (k !== 'all') cnt[k] = rows.filter(r => r.stage === k).length; });
     if (!trackTabPicked){ trackTab = ['toSend', 'atShop', 'toSew', 'cutting'].find(k => cnt[k]) || 'all'; }
-    $('cutTrackTabs').innerHTML = TRACK_TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${trackTab === k}" class="cut-ltab${trackTab === k ? ' on' : ''}" onclick="F1Cut.trackTabSet('${k}')">${t}<span class="c">${cnt[k] || 0}</span></button>`).join('');
+    const tabBtn = k => `role="tab" aria-selected="${trackTab === k}" onclick="F1Cut.trackTabSet('${k}')"`;
+    $('cutTrackTabs').innerHTML = ['cutting', 'toSend', 'atShop', 'toSew', 'done'].map(k => `<button type="button" class="cut-stage${trackTab === k ? ' on' : ''}${cnt[k] ? '' : ' zero'}" ${tabBtn(k)}><span class="t">${TRACK_TABS.find(t => t[0] === k)[1]}</span><span class="v">${cnt[k] || 0} <small>รุ่น</small></span></button>`).join('');
+    $('cutTrackX').innerHTML = `${cnt.wait ? `<button type="button" class="${trackTab === 'wait' ? 'on' : ''}" ${tabBtn('wait')}>ยังไม่เริ่มตัด ${cnt.wait}</button>` : ''}<button type="button" class="${trackTab === 'all' ? 'on' : ''}" ${tabBtn('all')}>ดูทั้งหมด ${cnt.all} รุ่น</button>`;
     const doneRows = rows.filter(r => r.stage === 'done' && (!data.from || r.L.done >= data.from) && (!data.to || r.L.done <= data.to));
     $('cutLeadAvg').innerHTML = doneRows.length ? `ส่งครบในช่วงนี้ ${doneRows.length} รุ่น · เฉลี่ย <b>${(doneRows.reduce((a, r) => a + r.days, 0) / doneRows.length).toFixed(1)} วัน</b> ตั้งแต่เริ่มตัด` : '';
     const order = { toSend: 0, atShop: 1, toSew: 2, cutting: 3, wait: 4, done: 5 };
     const list = rows.filter(r => trackTab === 'all' || r.stage === trackTab)
       .sort((a, b) => order[a.stage] - order[b.stage] || b.days - a.days);
     if (!list.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีรุ่นในขั้นนี้</p>'; $('cutTrackMore').classList.add('hidden'); return; }
-    box.innerHTML = '<div class="cut-trk-grid">' + list.slice(0, trackShow).map(r => {
+    box.innerHTML = list.slice(0, trackShow).map(r => {
       const L = r.L, cutOk = r.order > 0 ? r.cut >= r.order : r.cut > 0;
       const steps = [trackStep('ตัด', r.order ? `${fmt(r.cut)} / ${fmt(r.order)}` : fmt(r.cut), cutOk ? 'ok' : r.cut > 0 ? 'now' : '')];
       r.jobs.forEach(j => {
@@ -6577,20 +6583,26 @@ const F1Cut = (function(){
         steps.push(trackStep('รับกลับ', j.sent ? (retOk ? fmt(j.ret) : `${fmt(j.ret)} · ค้าง ${fmt(j.sent - j.ret)}`) : '', retOk ? 'ok' : j.sent ? 'now' : ''));
       });
       steps.push(trackStep('ส่งลงเย็บครบ', L.done ? dm(L.done) : '', L.done ? 'ok' : r.stage === 'toSew' ? 'now' : ''));
-      const stageName = (TRACK_TABS.find(t => t[0] === r.stage) || [])[1];
       const miss = r.stage === 'toSend' ? r.jobs.filter(j => j.sent < r.cut).map(j => (j.sent ? 'ส่ง' : 'ต้อง') + j.t + (j.sent ? 'ยังไม่ครบ' : ' แต่ยังไม่ส่ง')).join(' · ') : '';
-      return `<button type="button" class="cut-trk" data-cut-lot="${esc(L.lot)}">
-        <div class="cut-trk-h"><div style="min-width:0"><span class="m">${esc(L.model || '-')}</span><span class="s">LOT ${esc(L.lot)}${L.shipment ? ' · กำหนดส่ง ' + dmy(L.shipment) : ''}</span></div>
-          <div class="cut-trk-r"><span class="cut-badge st-${r.stage}">${stageName}</span><span class="cut-days">${r.days ? (L.done ? `ใช้ ${r.days} วัน` : `เริ่มตัดมา ${r.days} วัน`) : ''}</span></div></div>
-        <p class="cut-trk-miss">${miss}</p>
-        <div class="cut-steps">${steps.join('<span class="cut-arrow" aria-hidden="true">›</span>')}</div></button>`;
-    }).join('') + '</div>';
+      const days = r.days ? (L.done ? `ใช้ ${r.days} วัน` : `เริ่มตัดมา ${r.days} วัน`) : '';
+      return `<button type="button" class="cut-row" data-cut-lot="${esc(L.lot)}">
+        <div style="min-width:0"><span class="m">${esc(L.model || '-')}</span> <span class="s">· LOT ${esc(L.lot)}${L.shipment ? ' · ส่ง ' + dmy(L.shipment) : ''}</span>${miss ? ` <span class="w">· ${miss}</span>` : ''}</div>
+        <div class="r">${days}</div>
+        <div class="cut-steps">${steps.join('<span class="cut-arrow" aria-hidden="true">→</span>')}</div></button>`;
+    }).join('');
     const rest = list.length - Math.min(trackShow, list.length), more = $('cutTrackMore');
     more.classList.toggle('hidden', rest <= 0);
     more.textContent = rest > 0 ? `ดูเพิ่มอีก ${Math.min(rest, 10)} รุ่น` + (rest > 10 ? ` (เหลือ ${rest})` : '') : '';
   }
   function trackTabSet(k){ trackTab = k; trackTabPicked = true; trackShow = 6; renderTrack(); }
   function trackMore(){ trackShow += 10; renderTrack(); }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#cutDetTabs [data-pane]'); if (!b) return;
+    document.querySelectorAll('#cutDetTabs .cut-ltab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    document.querySelectorAll('.cut-pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.pane));
+  });
+  const topBtn = () => { const t = $('cutTop'); if (t) t.classList.toggle('show', location.hash === '#cutting' && window.scrollY > 500); };
+  window.addEventListener('scroll', topBtn, { passive: true }); window.addEventListener('hashchange', topBtn);
 
   /* ---------- ผลงานโต๊ะตัด: ยอดตัด / คน ---------- */
   function renderTables(){
