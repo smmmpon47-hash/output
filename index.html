@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261218-1730">
+<meta name="app-version" content="20261219-1200">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261218-1730';
+  var mine = '20261219-1200';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1880,6 +1880,30 @@
     .cut-planbar{ height:6px; border-radius:3px; background:#E2E8F0; overflow:hidden; margin:2px 0 6px; }
     .cut-planbar > span{ display:block; height:100%; background:#059669; border-radius:3px; }
     html.dark .cut-st.no{ background:var(--d-card2); color:#94A3B8; } html.dark .cut-planbar{ background:var(--d-line2); }
+    .cut-trk{ display:block; width:100%; text-align:left; font:inherit; background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:12px 14px; margin-top:10px; cursor:pointer; }
+    .cut-trk:hover{ border-color:#C7D2FE; background:#FAFAFF; }
+    .cut-trk-h{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .cut-trk-h .m{ display:block; font-weight:800; font-size:15px; color:#0F172A; }
+    .cut-trk-h .s{ display:block; font-size:12px; color:#64748B; }
+    .cut-trk-r{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex:none; }
+    .cut-days{ font-size:12px; font-weight:700; color:#475569; }
+    .cut-badge{ font-size:12px; font-weight:800; border-radius:999px; padding:3px 10px; white-space:nowrap; background:#F1F5F9; color:#475569; }
+    .cut-badge.st-toSend{ background:#FFE4E6; color:#BE123C; } .cut-badge.st-atShop{ background:#FEF3C7; color:#92400E; }
+    .cut-badge.st-toSew{ background:#E0E7FF; color:#3730A3; } .cut-badge.st-cutting{ background:#ECFEFF; color:#155E75; }
+    .cut-badge.st-done{ background:#D1FAE5; color:#047857; }
+    .cut-trk-miss{ margin:6px 0 0; font-size:12.5px; font-weight:700; color:#BE123C; }
+    .cut-steps{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:10px; }
+    .cut-step{ display:inline-flex; flex-direction:column; border:1px solid #E2E8F0; border-radius:10px; padding:4px 9px; background:#F8FAFC; color:#94A3B8; min-width:64px; }
+    .cut-step b{ font-size:12px; font-weight:800; } .cut-step small{ font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+    .cut-step.ok{ background:#ECFDF5; border-color:#A7F3D0; color:#047857; }
+    .cut-step.now{ background:#FFF7ED; border-color:#FDBA74; color:#9A3412; }
+    .cut-arrow{ color:#CBD5E1; font-weight:800; }
+    .cut-srcbar{ display:flex; height:14px; border-radius:7px; overflow:hidden; margin:10px 0 8px; gap:2px; background:#fff; }
+    .cut-srcbar > span{ display:block; height:100%; }
+    .cut-srclg{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:#334155; margin-bottom:6px; }
+    .cut-srclg i{ display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+    html.dark .cut-trk{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-trk-h .m{ color:#F1F5F9; }
+    html.dark .cut-step{ background:var(--d-card); border-color:var(--d-line2); }
     .cut-xs{ display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
     .cut-x{ font-size:11.5px; font-weight:700; border-radius:7px; padding:2px 8px; background:#FEF3C7; color:#92400E; }
     .cut-x.scr{ background:#FCE7F3; color:#9D174D; }
@@ -1996,6 +2020,19 @@
     </section>
 
     <div class="card soft p-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-base font-bold text-slate-800">ติดตามงานแต่ละรุ่น</p>
+          <p class="text-[12px] text-slate-500">ดูว่าแต่ละรุ่นค้างอยู่ขั้นไหน ตั้งแต่ตัดจนส่งลงเย็บครบ · นับวันจากวันแรกที่ตัด · แตะที่รุ่นเพื่อดูประวัติ</p>
+        </div>
+        <p class="text-[12px] text-slate-500" id="cutLeadAvg"></p>
+      </div>
+      <div class="cut-ltabs" role="tablist" aria-label="กรองตามขั้นตอน" id="cutTrackTabs"></div>
+      <div id="cutTrack" class="mt-2"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+      <button type="button" id="cutTrackMore" class="cut-more hidden" onclick="F1Cut.trackMore()"></button>
+    </div>
+
+    <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">แผนการตัด</p>
       <p class="text-[12px] text-slate-500">รุ่นที่ลงแผนไว้ เทียบกับที่ตัดได้จริงในวันนั้น · แตะที่รุ่นเพื่อดูประวัติ</p>
       <div id="cutPlan" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
@@ -2008,9 +2045,21 @@
     </div>
 
     <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">ผลงานโต๊ะตัด</p>
+      <p class="text-[12px] text-slate-500">ยอดตัดต่อคน แยกโต๊ะและวิธีปูผ้า · ตามช่วงวันที่ที่เลือก</p>
+      <div id="cutTables" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+    </div>
+
+    <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">งานส่งร้าน และรับกลับ</p>
       <p class="text-[12px] text-slate-500">แยกตามวัน งาน และร้าน · ตามช่วงวันที่ที่เลือก</p>
       <div id="cutSends" class="mt-3 flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">งานตีกลับมาซ่อมจากไลน์เย็บ</p>
+      <p class="text-[12px] text-slate-500">เปลี่ยนชิ้นงานกี่ตัว เสียจากต้นทางไหน · ตามวันที่เย็บเสร็จในช่วงที่เลือก</p>
+      <div id="cutRepair" class="mt-3"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div>
     </div>
 
     <div class="card soft p-5">
@@ -6416,7 +6465,7 @@ const F1Cut = (function(){
       clearInterval(loadTimer); setP(3); loadSince = Date.now();
       loadTimer = setInterval(() => { if (loadPct < 92) setP(Math.min(92, loadPct + (loadPct < 35 ? 3 : loadPct < 70 ? 2 : 1))); }, 180);
       ov.classList.add('show');
-      if (!data) ['cutPlan', 'cutDays', 'cutPend', 'cutSends'].forEach(id => { $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>'; });
+      if (!data) ['cutTrack', 'cutPlan', 'cutDays', 'cutTables', 'cutRepair', 'cutPend', 'cutSends'].forEach(id => { $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>'; });
     } else {
       clearInterval(loadTimer); setP(100);
       setTimeout(() => ov.classList.remove('show'), Math.max(250, 300 - (Date.now() - loadSince)));
@@ -6443,7 +6492,7 @@ const F1Cut = (function(){
     $('cutKScr').textContent = fmt((data.ret || []).reduce((a, r) => a + n(r.qty), 0));
     $('cutKPending').textContent = fmt((data.pending || []).reduce((a, p) => a + n(p.out), 0));
     $('cutFlowPend').classList.toggle('is-current', (data.pending || []).some(p => n(p.days) > (n(data.overdueDays) || 7)));
-    renderPlan(); renderDays(); renderLots(); renderSend(); renderPend();
+    renderTrack(); renderPlan(); renderDays(); renderTables(); renderRepair(); renderLots(); renderSend(); renderPend();
   }
 
   const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
@@ -6479,6 +6528,107 @@ const F1Cut = (function(){
   };
 
   // ตัดรุ่นอะไรไป: วัน → โต๊ะ A / B
+  /* ---------- ติดตามงานแต่ละรุ่น: ตัด → (รอส่งร้าน → อยู่ร้าน → รับกลับ) → ส่งลงเย็บครบ ---------- */
+  const TRACK_TABS = [['cutting', 'กำลังตัด'], ['toSend', 'รอส่งร้าน'], ['atShop', 'อยู่ร้าน'], ['toSew', 'รอส่งลงเย็บ'], ['done', 'ส่งครบแล้ว'], ['wait', 'ยังไม่เริ่มตัด'], ['all', 'ทั้งหมด']];
+  let trackTab = 'toSend', trackShow = 6, trackTabPicked = false;
+  const dayN = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5) + 1;
+  // ขั้นที่ค้างอยู่ของ LOT (ขั้นแรกที่ยังไม่เสร็จ) + ข้อมูลแต่ละขั้น
+  function trackOf(L){
+    const order = n(L.orderQty), cut = n(L.cutAll);
+    const jobs = [['emb', 'ปัก'], ['scr', 'สกรีน']].filter(([k]) => L[k === 'emb' ? 'needEmb' : 'needScr'] || n(L[k]) > 0)
+      .map(([k, t]) => ({ k, t, sent: n(L[k]), ret: n(L[k + 'Ret']) }));
+    let stage;
+    if (L.done) stage = 'done';
+    else if (cut <= 0) stage = 'wait';
+    else if (order > 0 && cut < order) stage = 'cutting';
+    else if (jobs.some(j => j.sent < cut)) stage = 'toSend';
+    else if (jobs.some(j => j.ret < j.sent)) stage = 'atShop';
+    else stage = 'toSew';
+    const today = data.today || iso(new Date());
+    const days = L.first ? dayN(L.first, L.done || today) : 0;
+    return { stage, jobs, order, cut, days };
+  }
+  function trackStep(label, val, state){
+    return `<span class="cut-step ${state}"><b>${label}</b>${val ? `<small>${val}</small>` : ''}</span>`;
+  }
+  function renderTrack(){
+    const box = $('cutTrack'); if (!box) return;
+    const rows = (allData ? allData.lots : data.lots).map(L => Object.assign({ L }, trackOf(L)));
+    const cnt = { all: rows.length }; TRACK_TABS.forEach(([k]) => { if (k !== 'all') cnt[k] = rows.filter(r => r.stage === k).length; });
+    if (!trackTabPicked){ trackTab = ['toSend', 'atShop', 'toSew', 'cutting'].find(k => cnt[k]) || 'all'; }
+    $('cutTrackTabs').innerHTML = TRACK_TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${trackTab === k}" class="cut-ltab${trackTab === k ? ' on' : ''}" onclick="F1Cut.trackTabSet('${k}')">${t}<span class="c">${cnt[k] || 0}</span></button>`).join('');
+    const doneRows = rows.filter(r => r.stage === 'done' && (!data.from || r.L.done >= data.from) && (!data.to || r.L.done <= data.to));
+    $('cutLeadAvg').innerHTML = doneRows.length ? `ส่งครบในช่วงนี้ ${doneRows.length} รุ่น · เฉลี่ย <b>${(doneRows.reduce((a, r) => a + r.days, 0) / doneRows.length).toFixed(1)} วัน</b> ตั้งแต่เริ่มตัด` : '';
+    const order = { toSend: 0, atShop: 1, toSew: 2, cutting: 3, wait: 4, done: 5 };
+    const list = rows.filter(r => trackTab === 'all' || r.stage === trackTab)
+      .sort((a, b) => order[a.stage] - order[b.stage] || b.days - a.days);
+    if (!list.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีรุ่นในขั้นนี้</p>'; $('cutTrackMore').classList.add('hidden'); return; }
+    box.innerHTML = list.slice(0, trackShow).map(r => {
+      const L = r.L, cutOk = r.order > 0 ? r.cut >= r.order : r.cut > 0;
+      const steps = [trackStep('ตัด', r.order ? `${fmt(r.cut)} / ${fmt(r.order)}` : fmt(r.cut), cutOk ? 'ok' : r.cut > 0 ? 'now' : '')];
+      r.jobs.forEach(j => {
+        const sentOk = j.sent >= r.cut && r.cut > 0, retOk = j.sent > 0 && j.ret >= j.sent;
+        steps.push(trackStep('ส่ง' + j.t, j.sent ? fmt(j.sent) : (r.cut ? 'ยังไม่ส่ง' : ''), sentOk ? 'ok' : (cutOk && !sentOk) || (j.sent && !sentOk) ? 'now' : ''));
+        steps.push(trackStep('รับกลับ', j.sent ? (retOk ? fmt(j.ret) : `${fmt(j.ret)} · ค้าง ${fmt(j.sent - j.ret)}`) : '', retOk ? 'ok' : j.sent ? 'now' : ''));
+      });
+      steps.push(trackStep('ส่งลงเย็บครบ', L.done ? dm(L.done) : '', L.done ? 'ok' : r.stage === 'toSew' ? 'now' : ''));
+      const stageName = (TRACK_TABS.find(t => t[0] === r.stage) || [])[1];
+      const miss = r.stage === 'toSend' ? r.jobs.filter(j => j.sent < r.cut).map(j => (j.sent ? 'ส่ง' : 'ต้อง') + j.t + (j.sent ? 'ยังไม่ครบ' : ' แต่ยังไม่ส่ง')).join(' · ') : '';
+      return `<button type="button" class="cut-trk" data-cut-lot="${esc(L.lot)}">
+        <div class="cut-trk-h"><div style="min-width:0"><span class="m">${esc(L.model || '-')}</span><span class="s">LOT ${esc(L.lot)}${L.shipment ? ' · กำหนดส่ง ' + dmy(L.shipment) : ''}</span></div>
+          <div class="cut-trk-r"><span class="cut-badge st-${r.stage}">${stageName}</span><span class="cut-days">${r.days ? (L.done ? `ใช้ ${r.days} วัน` : `เริ่มตัดมา ${r.days} วัน`) : ''}</span></div></div>
+        ${miss ? `<p class="cut-trk-miss">${miss}</p>` : ''}
+        <div class="cut-steps">${steps.join('<span class="cut-arrow" aria-hidden="true">›</span>')}</div></button>`;
+    }).join('');
+    const rest = list.length - Math.min(trackShow, list.length), more = $('cutTrackMore');
+    more.classList.toggle('hidden', rest <= 0);
+    more.textContent = rest > 0 ? `ดูเพิ่มอีก ${Math.min(rest, 10)} รุ่น` + (rest > 10 ? ` (เหลือ ${rest})` : '') : '';
+  }
+  function trackTabSet(k){ trackTab = k; trackTabPicked = true; trackShow = 6; renderTrack(); }
+  function trackMore(){ trackShow += 10; renderTrack(); }
+
+  /* ---------- ผลงานโต๊ะตัด: ยอดตัด / คน ---------- */
+  function renderTables(){
+    const box = $('cutTables'); if (!box) return;
+    if (!Array.isArray(data.tables)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ แล้ว Deploy เป็น New version</p>'; return; }
+    const cutBy = {}; data.cuts.forEach(c => { const k = c.date + '|' + c.table; cutBy[k] = (cutBy[k] || 0) + n(c.qty); });
+    const keys = Array.from(new Set(Object.keys(cutBy).concat(data.tables.map(t => t.date + '|' + t.table)))).sort().reverse();
+    if (!keys.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มีข้อมูลโต๊ะตัดในช่วงนี้</p>'; return; }
+    const tmap = {}; data.tables.forEach(t => tmap[t.date + '|' + t.table] = t);
+    const rows = keys.map(k => { const [d, t] = k.split('|'); const x = tmap[k] || {}; const q = cutBy[k] || 0, p = n(x.people);
+      return { d, t, q, p, per: p ? q / p : 0, hand: x.hand, machine: x.machine }; });
+    // สรุป: ตัว/คน/วัน แยก ปูมือ ล้วน · ปูเครื่อง ล้วน · ทั้งสองแบบ
+    const grp = (f) => { const g = rows.filter(r => r.p && f(r)); const q = g.reduce((a, r) => a + r.q, 0), p = g.reduce((a, r) => a + r.p, 0); return g.length ? { days: g.length, per: q / p } : null; };
+    const sum = [['ปูมือ', grp(r => r.hand && !r.machine)], ['ปูเครื่อง', grp(r => r.machine && !r.hand)], ['ใช้ทั้งสองแบบ', grp(r => r.hand && r.machine)]]
+      .filter(x => x[1]).map(([t, g]) => `<div class="cut-fact"><p class="k">${t} · ${g.days} วัน-โต๊ะ</p><p class="v">${fmt(Math.round(g.per))} <span class="text-xs text-slate-500">ตัว / คน / วัน</span></p></div>`).join('');
+    const method = r => [r.hand ? 'ปูมือ' : '', r.machine ? 'ปูเครื่อง' : ''].filter(Boolean).join(' + ') || '<span class="text-slate-300">ไม่ได้กรอก</span>';
+    box.innerHTML = (sum ? `<div class="cut-facts" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:0">${sum}</div>` : '') +
+      `<div class="overflow-x-auto"><table class="cut-tbl"><thead><tr><th>วันที่</th><th>โต๊ะ</th><th>วิธีปูผ้า</th><th class="num">คน</th><th class="num">ยอดตัด</th><th class="num">ตัว / คน</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><td>${dmy(r.d)}</td><td><span class="cut-tag${r.t === 'B' ? ' b' : ''}">โต๊ะ ${esc(r.t)}</span></td><td>${method(r)}</td><td class="num">${r.p || '-'}</td><td class="num">${fmt(r.q)}</td><td class="num"><b>${r.p ? fmt(Math.round(r.per)) : '-'}</b></td></tr>`).join('') +
+      `</tbody></table></div>`;
+  }
+
+  /* ---------- งานตีกลับมาซ่อม: สัดส่วนตามต้นทาง + รายรุ่น ---------- */
+  const SRC_COLOR = { 'ผ้า': '#64748B', 'แผนกตัด': '#4F46E5', 'ร้านปัก / สกรีน': '#D97706', 'แผนกเย็บ': '#0D9488', 'อื่นๆ': '#94A3B8' };
+  function renderRepair(){
+    const box = $('cutRepair'); if (!box) return;
+    if (!Array.isArray(data.repairs)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ แล้ว Deploy เป็น New version</p>'; return; }
+    if (!data.repairs.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มีสรุปงานซ่อมในช่วงนี้</p>'; return; }
+    const total = data.repairs.reduce((a, x) => a + n(x.qty), 0);
+    const bySrc = {}; data.repairs.forEach(x => { bySrc[x.source || 'อื่นๆ'] = (bySrc[x.source || 'อื่นๆ'] || 0) + n(x.qty); });
+    const src = Object.keys(bySrc).sort((a, b) => bySrc[b] - bySrc[a]);
+    const bar = `<div class="cut-srcbar" role="img" aria-label="สัดส่วนงานซ่อมตามต้นทาง">${src.map(k => `<span style="width:${bySrc[k] / total * 100}%;background:${SRC_COLOR[k] || '#94A3B8'}"></span>`).join('')}</div>`;
+    const legend = `<div class="cut-srclg">${src.map(k => `<span><i style="background:${SRC_COLOR[k] || '#94A3B8'}"></i>${esc(k)} <b>${fmt(bySrc[k])}</b> (${Math.round(bySrc[k] / total * 100)}%)</span>`).join('')}</div>`;
+    const lots = {}; data.repairs.forEach(x => { const g = lots[x.lot] || (lots[x.lot] = { lot: x.lot, model: x.model, date: x.date, items: [], qty: 0 }); g.items.push(x); g.qty += n(x.qty); if (x.date > g.date) g.date = x.date; });
+    const list = Object.values(lots).sort((a, b) => b.date.localeCompare(a.date));
+    box.innerHTML = `<p class="text-sm font-bold text-slate-700">ตีกลับรวม ${fmt(total)} ตัว จาก ${list.length} รุ่น</p>${bar}${legend}` +
+      list.map(g => { const L = lotOf(g.lot), o = n(L.orderQty);
+        return `<button type="button" class="cut-item" data-cut-lot="${esc(g.lot)}"><div style="min-width:0;flex:1"><div class="m">${esc(g.model || L.model || '-')}</div>
+          <div class="s">LOT ${esc(g.lot)} · เย็บเสร็จ ${dmy(g.date)}</div>
+          <div class="cut-xs">${g.items.map(x => `<span class="cut-x" style="background:${(SRC_COLOR[x.source] || '#94A3B8')}1f;color:${SRC_COLOR[x.source] || '#475569'}">${esc(x.reason)}${x.detail ? ': ' + esc(x.detail) : ''} ${fmt(x.qty)}</span>`).join('')}</div></div>
+          <div class="q">${fmt(g.qty)}${o ? `<span class="cut-pct">${(g.qty / o * 100).toFixed(1)}%</span>` : ''}<span class="cut-go" aria-hidden="true">›</span></div></button>`; }).join('');
+  }
+
   // แผนการตัด vs ตัดได้จริง (ต่อวัน)
   function renderPlan(){
     const box = $('cutPlan');
@@ -6695,7 +6845,7 @@ const F1Cut = (function(){
   function findKey(e){ if (e.key === 'Enter'){ e.preventDefault(); findPick(0); } if (e.key === 'Escape'){ $('cutQList').hidden = true; } }
   document.addEventListener('click', e => { const f = e.target.closest && e.target.closest('.cut-find'); if (!f && $('cutQList')) $('cutQList').hidden = true; });
 
-  return { find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
+  return { trackTabSet, trackMore, find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
 })();
 
 /* =======================================================
