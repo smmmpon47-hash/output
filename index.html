@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261219-1700">
+<meta name="app-version" content="20261219-1800">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261219-1700';
+  var mine = '20261219-1800';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1947,6 +1947,8 @@
     .cut-find-trk{ width:280px; } @media(max-width:640px){ .cut-find-trk{ width:100%; } }
     .cut-persum{ font-size:12.5px; color:#475569; } .cut-persum b{ color:#0F172A; font-size:14px; }
     .cut-tmeta{ font-size:11.5px; font-weight:700; color:#64748B; margin-right:auto; margin-left:8px; }
+    .cut-meth{ margin-left:6px; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; background:#F1F5F9; color:#475569; vertical-align:2px; }
+    .cut-meth.mc{ background:#EDE9FE; color:#5B21B6; }
     .cut-out{ margin-left:6px; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; background:#E0F2FE; color:#075985; vertical-align:2px; }
     .cut-notcut{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:10px 16px; border-top:1px solid #F1F5F9; background:#F8FAFC; }
     .cut-notcut .h{ font-size:12px; font-weight:800; color:#B45309; margin-right:4px; }
@@ -6839,8 +6841,12 @@ const F1Cut = (function(){
     // ยอดต่อคน (ตัว/คน/วัน) แยกวิธีปูผ้า ในช่วงที่เลือก
     const cutBy = {}; data.cuts.forEach(c => { const k = c.date + '|' + c.table; cutBy[k] = (cutBy[k] || 0) + n(c.qty); });
     const tmap = {}; tabs.forEach(t => tmap[t.date + '|' + t.table] = t);
-    const grp = f => { const g = tabs.filter(t => n(t.people) && f(t)); const q = g.reduce((a, t) => a + (cutBy[t.date + '|' + t.table] || 0), 0), p = g.reduce((a, t) => a + n(t.people), 0); return p ? Math.round(q / p) : 0; };
-    const ph = grp(t => t.hand && !t.machine), pm = grp(t => t.machine && !t.hand);
+    // วิธีปูของโต๊ะ-วัน: ดูจากรายรุ่นก่อน (ถ้าทั้งโต๊ะใช้วิธีเดียว) ไม่งั้นใช้ที่กรอกระดับโต๊ะ (ข้อมูลเก่า)
+    const methOf = t => { const ms = new Set(data.cuts.filter(c => c.date === t.date && c.table === t.table && c.method).map(c => c.method));
+      if (ms.size === 1) return Array.from(ms)[0]; if (ms.size > 1) return 'mix';
+      return t.hand && !t.machine ? 'ปูมือ' : t.machine && !t.hand ? 'ปูเครื่อง' : 'mix'; };
+    const grp = m => { const g = tabs.filter(t => n(t.people) && methOf(t) === m); const q = g.reduce((a, t) => a + (cutBy[t.date + '|' + t.table] || 0), 0), p = g.reduce((a, t) => a + n(t.people), 0); return p ? Math.round(q / p) : 0; };
+    const ph = grp('ปูมือ'), pm = grp('ปูเครื่อง');
     $('cutPerSum').innerHTML = (ph || pm) ? `เฉลี่ยต่อคนต่อวัน${ph ? ` · ปูมือ <b>${fmt(ph)}</b>` : ''}${pm ? ` · ปูเครื่อง <b>${fmt(pm)}</b>` : ''} ตัว` : '';
     if (!dates.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มียอดตัดหรือแผนในช่วงนี้</p>'; return; }
     const cum = (lot, d) => {
@@ -6856,12 +6862,12 @@ const F1Cut = (function(){
       const total = rows.reduce((a, r) => a + n(r.qty), 0);
       const item = r => { const L = lotOf(r.lot), c = cum(r.lot, d), o = orderOf(r.lot), full = o && c >= o;
         return `<button type="button" class="cut-item" data-cut-lot="${esc(r.lot)}"><div style="min-width:0;flex:1">
-          <div class="m">${esc(r.model || L.model || '-')}${plan.length && !planned.has(r.lot) ? '<span class="cut-out">นอกแผน</span>' : ''}</div>
+          <div class="m">${esc(r.model || L.model || '-')}${r.method ? `<span class="cut-meth${r.method === 'ปูเครื่อง' ? ' mc' : ''}">${esc(r.method)}</span>` : ''}${plan.length && !planned.has(r.lot) ? '<span class="cut-out">นอกแผน</span>' : ''}</div>
           <div class="s">LOT ${esc(r.lot)}${(r.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(r.shipment || L.shipment) : ''}</div>
           ${r.note ? `<div class="cut-note">${esc(r.note)}</div>` : ''}</div>
           <div class="cut-qs"><span class="q">${fmt(r.qty)}<span class="cut-go" aria-hidden="true">›</span></span><span class="cut-cum${full ? ' full' : ''}">สะสม <b>${fmt(c)}</b>${o ? ` / ${fmt(o)}` : ''}</span></div></button>`; };
       const col = t => { const it = rows.filter(r => r.table === t), sum = it.reduce((a, r) => a + n(r.qty), 0), x = tmap[d + '|' + t] || {}, pp = n(x.people);
-        const meta = [[x.hand ? 'ปูมือ' : '', x.machine ? 'ปูเครื่อง' : ''].filter(Boolean).join(' + '), pp ? pp + ' คน' : '', pp && sum ? fmt(Math.round(sum / pp)) + ' ตัว/คน' : ''].filter(Boolean).join(' · ');
+        const meta = [it.some(r => r.method) ? '' : [x.hand ? 'ปูมือ' : '', x.machine ? 'ปูเครื่อง' : ''].filter(Boolean).join(' + '), pp ? pp + ' คน' : '', pp && sum ? fmt(Math.round(sum / pp)) + ' ตัว/คน' : ''].filter(Boolean).join(' · ');
         return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag${t === 'B' ? ' b' : ''}">โต๊ะ ${esc(t || '-')}</span>${meta ? `<span class="cut-tmeta">${meta}</span>` : ''}<span class="cut-col-sum">${it.length ? fmt(sum) + ' ตัว' : ''}</span></div>
           ${it.length ? it.map(item).join('') : '<div class="cut-none">ไม่มี</div>'}</div>`; };
       const planTxt = plan.length ? ` · แผน ${plan.length} รุ่น ตัดแล้ว ${plan.length - notCut.length}` : (d === today ? ' · ยังไม่ได้ลงแผน' : '');
