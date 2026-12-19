@@ -1239,6 +1239,10 @@
       <span class="nav-text">ค้นหารุ่นงาน / LOT</span>
     </a>
     <div class="nav-group">แผนก</div>
+    <a class="nav-item" href="#fabric" data-nav="fabric" title="Fabric Dept">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="7" cy="12" rx="4" ry="8"/><ellipse cx="7" cy="12" rx="1.2" ry="2.4"/><path d="M7 4h10l4 16H7"/></svg>
+      <span class="nav-text">Fabric Dept</span><span class="nav-tag">เร็ว ๆ นี้</span>
+    </a>
     <a class="nav-item" href="#cutting" data-nav="cutting" title="Cutting Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
       <span class="nav-text">Cutting Dept</span>
@@ -2074,6 +2078,14 @@
     </div>
 
 
+  </div>
+</div>
+
+<div class="shell app-view hide px-3 md:px-6 pt-4 md:pt-6" data-view="fabric">
+  <div class="card soft p-6 md:p-8 max-w-3xl">
+    <p class="text-xs font-semibold text-amber-700">กำลังพัฒนา</p>
+    <h1 class="pg-title mt-1">Fabric Dept</h1>
+    <p class="text-sm text-slate-500 mt-2">พื้นที่สำหรับข้อมูลแผนกผ้า (ผ้าเข้าแล้วของ LOT ไหน) จะเพิ่มเมื่อเริ่มเก็บข้อมูลของแผนก</p>
   </div>
 </div>
 
@@ -6857,7 +6869,7 @@ const F1Cut = (function(){
    APP NAV — เมนูซ้าย + สลับหน้า (#sewing = Dashboard เดิม เป็นหน้าเริ่มต้น)
    ======================================================= */
 const F1Nav = (function(){
-  const VIEWS = { home:'หน้าหลัก', search:'ค้นหารุ่นงาน / LOT', plan:'Sewing Dept', oee:'Sewing Dept', cutting:'Cutting Dept', sewing:'Sewing Dept', washing:'Washing Dept', finishing:'Finishing Dept' };
+  const VIEWS = { home:'หน้าหลัก', search:'ค้นหารุ่นงาน / LOT', plan:'Sewing Dept', oee:'Sewing Dept', fabric:'Fabric Dept', cutting:'Cutting Dept', sewing:'Sewing Dept', washing:'Washing Dept', finishing:'Finishing Dept' };
   const NAV_OF = { plan:'sewing', oee:'sewing' }; // ประวัติรุ่น & วางแผน / OEE = หน้าย่อยของ Sewing Dept
   // ประวัติรุ่น & วางแผน: ปุ่มไอคอนข้างแว่นขยายบนหัว Dashboard เดิม (สร้างด้วย JS ไม่แก้ markup เดิม)
   // หน้าประวัติรุ่นมีแท็บกลับไปภาพรวมวันนี้
