@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261219-1200">
+<meta name="app-version" content="20261219-1300">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261219-1200';
+  var mine = '20261219-1300';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1880,7 +1880,8 @@
     .cut-planbar{ height:6px; border-radius:3px; background:#E2E8F0; overflow:hidden; margin:2px 0 6px; }
     .cut-planbar > span{ display:block; height:100%; background:#059669; border-radius:3px; }
     html.dark .cut-st.no{ background:var(--d-card2); color:#94A3B8; } html.dark .cut-planbar{ background:var(--d-line2); }
-    .cut-trk{ display:block; width:100%; text-align:left; font:inherit; background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:12px 14px; margin-top:10px; cursor:pointer; }
+    .cut-trk-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr)); grid-auto-rows:1fr; gap:10px; margin-top:10px; }
+    .cut-trk{ display:flex; flex-direction:column; width:100%; height:100%; text-align:left; font:inherit; background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:12px 14px; cursor:pointer; }
     .cut-trk:hover{ border-color:#C7D2FE; background:#FAFAFF; }
     .cut-trk-h{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
     .cut-trk-h .m{ display:block; font-weight:800; font-size:15px; color:#0F172A; }
@@ -1891,9 +1892,13 @@
     .cut-badge.st-toSend{ background:#FFE4E6; color:#BE123C; } .cut-badge.st-atShop{ background:#FEF3C7; color:#92400E; }
     .cut-badge.st-toSew{ background:#E0E7FF; color:#3730A3; } .cut-badge.st-cutting{ background:#ECFEFF; color:#155E75; }
     .cut-badge.st-done{ background:#D1FAE5; color:#047857; }
-    .cut-trk-miss{ margin:6px 0 0; font-size:12.5px; font-weight:700; color:#BE123C; }
-    .cut-steps{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:10px; }
-    .cut-step{ display:inline-flex; flex-direction:column; border:1px solid #E2E8F0; border-radius:10px; padding:4px 9px; background:#F8FAFC; color:#94A3B8; min-width:64px; }
+    .cut-trk-miss{ margin:6px 0 0; min-height:19px; font-size:12.5px; font-weight:700; color:#BE123C; }
+    .cut-steps{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:auto; padding-top:10px; flex-wrap:nowrap; }
+    @media (max-width:640px){ .cut-steps{ flex-wrap:wrap; } }
+    .cut-step{ display:inline-flex; flex-direction:column; border:1px solid #E2E8F0; border-radius:10px; padding:4px 9px; background:#F8FAFC; color:#94A3B8; box-sizing:border-box; flex:0 1 130px; min-width:0; height:48px; justify-content:center; }
+    @media (max-width:640px){ .cut-step{ flex:0 0 118px; } }
+    .cut-arrow{ flex:none; }
+    .cut-step small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .cut-step b{ font-size:12px; font-weight:800; } .cut-step small{ font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
     .cut-step.ok{ background:#ECFDF5; border-color:#A7F3D0; color:#047857; }
     .cut-step.now{ background:#FFF7ED; border-color:#FDBA74; color:#9A3412; }
@@ -6549,7 +6554,7 @@ const F1Cut = (function(){
     return { stage, jobs, order, cut, days };
   }
   function trackStep(label, val, state){
-    return `<span class="cut-step ${state}"><b>${label}</b>${val ? `<small>${val}</small>` : ''}</span>`;
+    return `<span class="cut-step ${state}"><b>${label}</b><small>${val || '–'}</small></span>`;
   }
   function renderTrack(){
     const box = $('cutTrack'); if (!box) return;
@@ -6563,7 +6568,7 @@ const F1Cut = (function(){
     const list = rows.filter(r => trackTab === 'all' || r.stage === trackTab)
       .sort((a, b) => order[a.stage] - order[b.stage] || b.days - a.days);
     if (!list.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีรุ่นในขั้นนี้</p>'; $('cutTrackMore').classList.add('hidden'); return; }
-    box.innerHTML = list.slice(0, trackShow).map(r => {
+    box.innerHTML = '<div class="cut-trk-grid">' + list.slice(0, trackShow).map(r => {
       const L = r.L, cutOk = r.order > 0 ? r.cut >= r.order : r.cut > 0;
       const steps = [trackStep('ตัด', r.order ? `${fmt(r.cut)} / ${fmt(r.order)}` : fmt(r.cut), cutOk ? 'ok' : r.cut > 0 ? 'now' : '')];
       r.jobs.forEach(j => {
@@ -6577,9 +6582,9 @@ const F1Cut = (function(){
       return `<button type="button" class="cut-trk" data-cut-lot="${esc(L.lot)}">
         <div class="cut-trk-h"><div style="min-width:0"><span class="m">${esc(L.model || '-')}</span><span class="s">LOT ${esc(L.lot)}${L.shipment ? ' · กำหนดส่ง ' + dmy(L.shipment) : ''}</span></div>
           <div class="cut-trk-r"><span class="cut-badge st-${r.stage}">${stageName}</span><span class="cut-days">${r.days ? (L.done ? `ใช้ ${r.days} วัน` : `เริ่มตัดมา ${r.days} วัน`) : ''}</span></div></div>
-        ${miss ? `<p class="cut-trk-miss">${miss}</p>` : ''}
+        <p class="cut-trk-miss">${miss}</p>
         <div class="cut-steps">${steps.join('<span class="cut-arrow" aria-hidden="true">›</span>')}</div></button>`;
-    }).join('');
+    }).join('') + '</div>';
     const rest = list.length - Math.min(trackShow, list.length), more = $('cutTrackMore');
     more.classList.toggle('hidden', rest <= 0);
     more.textContent = rest > 0 ? `ดูเพิ่มอีก ${Math.min(rest, 10)} รุ่น` + (rest > 10 ? ` (เหลือ ${rest})` : '') : '';
