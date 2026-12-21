@@ -1794,6 +1794,45 @@
     .cut-vs-h span:first-child{ font-size:14px; font-weight:800; color:#0F172A; }
     .cut-vs-col:first-child .cut-vs-h{ border-color:#FCD34D; } .cut-vs-col + .cut-vs-col .cut-vs-h{ border-color:#5EEAD4; }
     .cut-tblk + .cut-tblk{ margin-top:10px; padding-top:8px; border-top:1px dashed #E2E8F0; }
+    /* ไม่มีแผน: โต๊ะ A / B วางข้างกัน */
+    .cut-tcols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+    .cut-tcols > .cut-tblk{ padding:10px 14px 12px; min-width:0; margin:0; border-top:0; }
+    .cut-tcols > .cut-tblk + .cut-tblk{ border-left:1px solid #E2E8F0; }
+    .cut-nplan{ margin:0; padding:8px 14px; font-size:12px; font-weight:600; color:#94A3B8; border-top:1px dashed #E2E8F0; }
+    /* เลือกหลายวัน: แต่ละวันเป็นแถวสรุป กดเพื่อดูรายละเอียด */
+    .cut-dd{ border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; background:rgba(255,255,255,.6); }
+    .cut-dd > summary{ list-style:none; cursor:pointer; display:grid; grid-template-columns:118px minmax(0,1fr) auto 18px; align-items:center; gap:14px; padding:10px 14px; }
+    .cut-dd > summary::-webkit-details-marker{ display:none; }
+    .cut-dd > summary:hover{ background:#F8FAFC; }
+    .cut-dd[open] > summary{ background:#F8FAFC; border-bottom:1px solid #E2E8F0; }
+    .cut-dd .dd-d b{ display:block; font-size:15px; font-weight:800; color:#0F172A; }
+    .cut-dd .dd-d small{ font-size:12px; font-weight:600; color:#64748B; }
+    .cut-dd .dd-bar{ display:flex; height:10px; border-radius:5px; overflow:hidden; background:#EEF2F7; }
+    .cut-dd .dd-bar i{ display:block; height:100%; }
+    .cut-dd .dd-bar .a{ background:#4F46E5; } .cut-dd .dd-bar .b{ background:#06B6D4; } .cut-dd .dd-bar .o{ background:#94A3B8; }
+    .cut-dd .dd-meta{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:12px; font-weight:600; color:#64748B; }
+    .cut-dd .dd-meta .ta::before, .cut-dd .dd-meta .tb::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; background:#4F46E5; }
+    .cut-dd .dd-meta .tb::before{ background:#06B6D4; }
+    .cut-dd .dd-meta .pl{ color:#92400E; } .cut-dd .dd-meta .nt{ color:#B45309; }
+    .cut-dd .dd-t{ text-align:right; font-size:20px; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .cut-dd .dd-t small{ display:block; font-size:11px; font-weight:700; color:#94A3B8; }
+    .cut-dd .dd-c{ color:#94A3B8; transition:transform .2s; } .cut-dd[open] .dd-c{ transform:rotate(90deg); }
+    #cutDays:has(.cut-dd){ gap:8px; }
+    .cut-dd-tools{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:600; color:#64748B; }
+    .cut-dd-tools button{ white-space:nowrap; flex:none; border:0; background:transparent; color:#4F46E5; font-weight:700; font-size:12.5px; cursor:pointer; min-height:32px; padding:0 4px; }
+    html.dark .cut-dd{ background:var(--d-card2); border-color:var(--d-line2); }
+    html.dark .cut-dd > summary:hover, html.dark .cut-dd[open] > summary{ background:rgba(255,255,255,.03); border-color:var(--d-line2); }
+    html.dark .cut-dd .dd-d b, html.dark .cut-dd .dd-t{ color:#F1F5F9; }
+    html.dark .cut-dd .dd-bar{ background:var(--d-line2); }
+    html.dark .cut-dd .dd-bar .a, html.dark .cut-dd .dd-meta .ta::before{ background:#D6B97B; } html.dark .cut-dd .dd-bar .b, html.dark .cut-dd .dd-meta .tb::before{ background:#7DD3FC; }
+    html.dark .cut-dd .dd-meta .pl{ color:#FCD34D; } html.dark .cut-dd-tools button{ color:#D6B97B; }
+    html.dark .cut-tcols > .cut-tblk + .cut-tblk, html.dark .cut-nplan{ border-color:var(--d-line2); }
+    @media (max-width:760px){
+      .cut-tcols > .cut-tblk + .cut-tblk{ border-left:0; border-top:1px solid #E2E8F0; }
+      .cut-dd > summary{ grid-template-columns:minmax(0,1fr) auto 14px; gap:6px 10px; }
+      .cut-dd .dd-d{ grid-column:1; } .cut-dd .dd-t{ grid-column:2; grid-row:1; } .cut-dd .dd-c{ grid-column:3; grid-row:1; }
+      .cut-dd .dd-mid{ grid-column:1 / -1; }
+    }
     @media (max-width:760px){ .cut-vs{ grid-template-columns:1fr; } .cut-vs-col + .cut-vs-col{ border-left:0; border-top:1px solid #E2E8F0; } }
     html.dark .cut-vs-h span:first-child{ color:#F1F5F9; } html.dark .cut-vs-col + .cut-vs-col{ border-color:var(--d-line2); }
     .cut-cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
@@ -6986,7 +7025,8 @@ const F1Cut = (function(){
           <div class="cut-planbar" aria-hidden="true"><span style="width:${Math.round(done / plan.length * 100)}%"></span></div>${items}</div>${extraHtml}</div>`;
     }).join('');
   }
-  let dayAllAsked = false;
+  let dayAllAsked = false, ddKey = '', openSet = new Set();
+  const TH_WD = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
   function renderDays(){
     const box = $('cutDays');
     if (!Array.isArray(data.cuts)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่แล้ว Deploy เป็น New version</p>'; return; }
@@ -7010,6 +7050,12 @@ const F1Cut = (function(){
       return Math.max(0, n(lotOf(lot).cutAll) - data.cuts.reduce((a, c) => a + (c.lot === lot && c.date > d ? n(c.qty) : 0), 0));
     };
     const orderOf = lot => n((allLots && allLots[String(lot).toUpperCase()] || lotOf(lot)).orderQty);
+    const multi = dates.length > 1;
+    const dayTot = d => data.cuts.reduce((a, c) => a + (c.date === d ? n(c.qty) : 0), 0);
+    const maxDay = Math.max(0, ...dates.map(dayTot));
+    // วันที่เปิดค้างไว้ (จำตามช่วงที่เลือก) · ครั้งแรกเปิดวันล่าสุดวันเดียว
+    const rk = (data.from || '') + '|' + (data.to || '');
+    if (ddKey !== rk){ ddKey = rk; openSet = new Set(dates.slice(0, 1)); }
     box.innerHTML = dates.map(d => {
       const rows = data.cuts.filter(c => c.date === d), dn = notes.filter(x => x.date === d), plan = plans.filter(p => p.date === d);
       const planned = new Set(plan.map(p => p.lot)), cutLots = new Set(rows.map(r => r.lot));
@@ -7034,15 +7080,34 @@ const F1Cut = (function(){
           <div class="s">LOT ${esc(p.lot)}${(p.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(p.shipment || L.shipment) : ''}</div></div>
           <div class="cut-qs">${q ? `<span class="cut-st ok">ตัดแล้ว ${fmt(q)}</span>` : `<span class="cut-st no">${d >= today ? 'ยังไม่ได้ตัด' : 'ไม่ได้ตัด'}</span>`}<span class="cut-cum${o && c >= o ? ' full' : ''}">สะสม <b>${fmt(c)}</b>${o ? ` / ${fmt(o)}` : ''}</span></div></button>`; };
       const planTxt = plan.length ? ` · แผน ${plan.length} รุ่น ตัดตามแผน ${plan.length - notCut.length}` : '';
-      return `<div class="cut-day"><div class="cut-day-h"><b>${d === today ? 'วันนี้ · ' : ''}${dmy(d)}</b><span>ตัดรวม <b class="text-slate-800">${fmt(total)}</b> ตัว · ${cutLots.size} รุ่น${planTxt}</span></div>
-        <div class="cut-vs">
-          <div class="cut-vs-col"><p class="cut-vs-h"><span>แผนตอนเช้า</span><span>${plan.length ? `${plan.length} รุ่น · ตัดแล้ว ${plan.length - notCut.length}` : ''}</span></p>
-            ${plan.length ? plan.map(planItem).join('') : `<div class="cut-none">${d === today ? 'ยังไม่ได้ลงแผน' : 'ไม่ได้ลงแผน'}</div>`}</div>
+      // มีแผน: แผน | ตัดจริง · ไม่มีแผน: ตัดจริงเต็มกว้าง โต๊ะ A / B วางข้างกัน (ไม่เหลือช่องว่างฝั่งแผน)
+      const body = plan.length ? `<div class="cut-vs">
+          <div class="cut-vs-col"><p class="cut-vs-h"><span>แผนตอนเช้า</span><span>${plan.length} รุ่น · ตัดแล้ว ${plan.length - notCut.length}</span></p>${plan.map(planItem).join('')}</div>
           <div class="cut-vs-col"><p class="cut-vs-h"><span>ตัดจริงตอนเย็น</span><span>${rows.length ? `${fmt(total)} ตัว · ${cutLots.size} รุ่น` : ''}</span></p>
             ${rows.length ? tables.map(col).join('') : `<div class="cut-none">${d === today ? 'ยังไม่มียอด (กรอกตอนเย็น)' : 'ไม่มียอดตัด'}</div>`}</div>
-        </div>
-        ${dn.length ? `<div class="cut-daynote"><p class="h">หมายเหตุ</p>${dn.map(x => `<div class="r"><span class="cut-tag${x.table === 'B' ? ' b' : ''}">โต๊ะ ${esc(x.table || '-')}</span><span>${esc(x.note)}</span></div>`).join('')}</div>` : ''}</div>`;
+        </div>`
+        : rows.length ? `<div class="cut-tcols">${tables.map(col).join('')}</div><p class="cut-nplan">${d === today ? 'ยังไม่ได้ลงแผนตอนเช้า' : 'วันนี้ไม่ได้ลงแผนตอนเช้า'}</p>`
+        : `<div class="cut-none" style="padding:12px 14px">${d === today ? 'ยังไม่ได้ลงแผน และยังไม่มียอด (กรอกตอนเย็น)' : 'ไม่มียอดตัด'}</div>`;
+      const noteHtml = dn.length ? `<div class="cut-daynote"><p class="h">หมายเหตุ</p>${dn.map(x => `<div class="r"><span class="cut-tag${x.table === 'B' ? ' b' : ''}">โต๊ะ ${esc(x.table || '-')}</span><span>${esc(x.note)}</span></div>`).join('')}</div>` : '';
+      if (!multi) return `<div class="cut-day"><div class="cut-day-h"><b>${d === today ? 'วันนี้ · ' : ''}${dmy(d)}</b><span>ตัดรวม <b class="text-slate-800">${fmt(total)}</b> ตัว · ${cutLots.size} รุ่น${planTxt}</span></div>${body}${noteHtml}</div>`;
+      // หลายวัน: แถวสรุป (แท่ง A / B เทียบวันที่ตัดมากสุด) กดเพื่อเปิดรายละเอียด
+      const tq = t => rows.filter(r => r.table === t).reduce((a, r) => a + n(r.qty), 0);
+      const qa = tq('A'), qb = tq('B'), qo = total - qa - qb, w = v => (maxDay ? v / maxDay * 100 : 0).toFixed(1) + '%';
+      const meta = [qa ? `<span class="ta">A ${fmt(qa)}</span>` : '', qb ? `<span class="tb">B ${fmt(qb)}</span>` : '', qo ? `<span>อื่นๆ ${fmt(qo)}</span>` : '',
+        plan.length ? `<span class="pl">แผน ${plan.length - notCut.length}/${plan.length} รุ่น</span>` : '', dn.length ? `<span class="nt">หมายเหตุ ${dn.length}</span>` : ''].join('');
+      return `<details class="cut-dd" data-d="${d}"${openSet.has(d) ? ' open' : ''}><summary>
+          <span class="dd-d"><b>${d === today ? 'วันนี้' : TH_WD[new Date(d + 'T00:00:00').getDay()]} ${dm(d)}</b><small>${cutLots.size} รุ่น</small></span>
+          <span class="dd-mid"><span class="dd-bar" aria-hidden="true"><i class="a" style="width:${w(qa)}"></i><i class="b" style="width:${w(qb)}"></i><i class="o" style="width:${w(qo)}"></i></span><span class="dd-meta">${meta}</span></span>
+          <span class="dd-t">${fmt(total)}<small>ตัว</small></span><span class="dd-c" aria-hidden="true">›</span>
+        </summary>${body}${noteHtml}</details>`;
     }).join('');
+    if (multi){
+      box.insertAdjacentHTML('afterbegin', `<div class="cut-dd-tools"><span>${dates.length} วัน · ตัดรวม ${fmt(data.cuts.reduce((a, c) => a + n(c.qty), 0))} ตัว · กดที่วันเพื่อดูรายละเอียด</span><button type="button" data-dd-all>${dates.every(d => openSet.has(d)) ? 'ย่อทั้งหมด' : 'เปิดทั้งหมด'}</button></div>`);
+      box.querySelectorAll('details.cut-dd').forEach(el => el.addEventListener('toggle', () => { if (el.open) openSet.add(el.dataset.d); else openSet.delete(el.dataset.d); syncAll(); }));
+      const syncAll = () => { const b = box.querySelector('[data-dd-all]'); if (b) b.textContent = dates.every(d => openSet.has(d)) ? 'ย่อทั้งหมด' : 'เปิดทั้งหมด'; };
+      box.querySelector('[data-dd-all]').onclick = () => { const all = dates.every(d => openSet.has(d));
+        box.querySelectorAll('details.cut-dd').forEach(el => { el.open = !all; }); };
+    }
   }
 
   // สถานะ LOT: กำลังตัด / ยังไม่เริ่ม / ครบแล้ว · แสดงทีละ 5 รายการ
