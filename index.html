@@ -2164,6 +2164,9 @@
     .wash-tbl td.lot b{ color:#0F172A; } .wash-tbl td.lot small{ display:block; font-size:12px; color:#64748B; }
     .wash-tbl td.sort{ color:#B45309; font-weight:800; } .wash-tbl td.wip{ color:#B91C1C; font-weight:800; }
     .wash-tbl td.zero{ color:#CBD5E1; font-weight:600; }
+    .wash-sub{ display:block; font-size:11px; font-weight:600; color:#64748B; margin-top:2px; }
+    .wash-sub.over{ color:#BE123C; } .wash-over{ color:#BE123C; font-weight:800; }
+    html.dark .wash-sub{ color:#94A3B8; } html.dark .wash-sub.over, html.dark .wash-over{ color:#FDA4AF; }
     .wash-tbl tfoot td{ font-weight:800; color:#0F172A; border-top:1.5px solid #E2E8F0; border-bottom:0; }
     .wash-prog{ display:inline-flex; align-items:center; gap:8px; }
     .wash-prog i{ width:70px; height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden; display:inline-block; }
@@ -2244,7 +2247,7 @@
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="text-base font-bold text-slate-800">ติดตามงานแต่ละรุ่น</p>
-          <p class="text-[12px] text-slate-500">ยอดสะสมทุกวันของแต่ละ LOT · WIP Day นับจากวันส่งฟอกครั้งแรก ถึงวันรับครบ (ยังค้างนับถึงวันนี้)</p>
+          <p class="text-[12px] text-slate-500">ยอดสะสมทุกวันของแต่ละ LOT · เย็บแล้ว = ยอดจากระบบแผนกเย็บ · WIP Day นับจากวันส่งฟอกครั้งแรก ถึงวันรับครบ (ยังค้างนับถึงวันนี้)</p>
         </div>
       </div>
       <div class="cut-ltabs" role="tablist" aria-label="กรองตามขั้นตอน" id="washTabs"></div>
@@ -7218,6 +7221,27 @@ const F1Cut = (function(){
    ========================================================= */
 const F1Wash = (function(){
   let data = null, allLots = null, allAt = 0, allPromise = null, bound = false, tab = 'open';
+  // ยอดเย็บสะสมต่อ LOT (อ่านจากระบบแผนกเย็บ getModelHistory อย่างเดียว ไม่แก้อะไรฝั่งเย็บ) · เก็บไว้ 5 นาที
+  let sew = null, sewAt = 0, sewPromise = null;
+  function loadSew(){
+    if (typeof GAS_API_URL !== 'string' || GAS_API_URL.indexOf('http') !== 0) return Promise.resolve(null);
+    if (sew && Date.now() - sewAt < 5 * 60 * 1000) return Promise.resolve(sew);
+    if (!sewPromise){
+      sewPromise = fetch(`${GAS_API_URL}?action=getModelHistory&_=${Date.now()}`, { redirect:'follow', cache:'no-store' })
+        .then(r => r.json()).then(j => {
+          if (!j || !Array.isArray(j.styles)) return sew;
+          const m = {};
+          j.styles.forEach(st => (st.runs || []).forEach(run => {
+            const k = String(run.lot || '').toUpperCase(); if (!k) return;
+            const x = m[k] || (m[k] = { total: 0, last: '' });
+            (run.daily || []).forEach(d => { x.total += Number(d.qty) || 0; if (d.d > x.last) x.last = d.d; });
+          }));
+          sew = m; sewAt = Date.now(); return sew;
+        }).catch(() => sew).finally(() => { sewPromise = null; });
+    }
+    return sewPromise;
+  }
+  const sewOf = lot => sew ? (sew[String(lot).toUpperCase()] || { total: 0, last: '' }) : null;
   const $ = id => document.getElementById(id);
   const ready = () => typeof WASHING_API_URL === 'string' && WASHING_API_URL.indexOf('http') === 0;
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -7255,6 +7279,7 @@ const F1Wash = (function(){
       data = j; err('');
       allLots = {}; j.lots.forEach(l => allLots[String(l.lot).toUpperCase()] = l); allAt = Date.now();
       render();
+      loadSew().then(x => { if (x && data === j) renderLots(); });
     } catch (e){
       if (!silent) err('โหลดข้อมูลแผนกฟอกไม่ได้ ตรวจเน็ตหรือ WASHING_API_URL แล้วลองใหม่');
     }
@@ -7305,6 +7330,23 @@ const F1Wash = (function(){
     $('washToday').innerHTML = `<div class="cut-day"><div class="cut-cols">${col('recv', 'รับจากเย็บ', '', false)}${col('sent', 'ส่งฟอก', 'emb', true)}${col('ret', 'รับฟอก', 'b', true)}</div></div>`;
   }
 
+  // เย็บแล้ว: ยอดเย็บสะสม · ถ้าเย็บยังไม่ครบ บอกว่ายังเหลือเย็บเท่าไร
+  function sewCell(l){
+    const s = sewOf(l.lot);
+    if (!s) return '<td class="num zero">…</td>';
+    if (!s.total) return '<td class="num zero" title="ยังไม่มียอดในระบบแผนกเย็บ">-</td>';
+    const left = l.order ? l.order - s.total : 0;
+    return `<td class="num">${fmt(s.total)}${left > 0 ? `<small class="wash-sub">เหลือเย็บ ${fmt(left)}</small>` : ''}</td>`;
+  }
+  // รับเย็บ: เทียบกับยอดเย็บ · รับเกินยอดเย็บ = เตือน · เย็บแล้วยังไม่มาฟอก = บอกยอดที่ยังอยู่ฝั่งเย็บ
+  function recvCell(l){
+    const s = sewOf(l.lot), r = n(l.recv);
+    if (!s || !s.total) return cell(r);
+    if (r > s.total) return `<td class="num"><span class="wash-over" title="รับจากเย็บมากกว่ายอดเย็บในระบบ">${fmt(r)}</span><small class="wash-sub over">เกินยอดเย็บ ${fmt(r - s.total)}</small></td>`;
+    const wait = s.total - r;
+    return `<td class="num${r ? '' : ' zero'}">${fmt(r)}${wait > 0 ? `<small class="wash-sub">ยังไม่มาฟอก ${fmt(wait)}</small>` : ''}</td>`;
+  }
+
   function tabSet(k){ tab = k; renderLots(); }
   function renderLots(){
     const lots = data.lots;
@@ -7315,19 +7357,19 @@ const F1Wash = (function(){
     if (!list.length){ $('washLots').innerHTML = `<p class="wash-empty">${lots.length ? 'ไม่มี LOT ในกลุ่มนี้' : 'ยังไม่มีข้อมูลจากหน้ากรอกแผนกฟอก'}</p>`; return; }
     const tot = k => list.reduce((a, l) => a + n(l[k]), 0);
     $('washLots').innerHTML = `<table class="wash-tbl">
-      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th>1st Date</th><th>Last Date</th><th>WIP Day</th></tr></thead>
+      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th>1st Date</th><th>Last Date</th><th>WIP Day</th></tr></thead>
       <tbody>${list.map(l => {
         const pct = l.order ? Math.min(100, Math.round(n(l.ret) / l.order * 100)) : 0;
         return `<tr>
           <td class="lot"><b>${esc(l.lot)}</b><small>${esc(l.model || '-')}</small></td>
           <td class="num">${l.order ? fmt(l.order) : '-'}</td>
-          ${cell(l.recv)}${cell(l.sorting, 'sort')}${cell(l.sent)}${cell(l.wip, 'wip')}
+          ${sewCell(l)}${recvCell(l)}${cell(l.sorting, 'sort')}${cell(l.sent)}${cell(l.wip, 'wip')}
           <td><span class="wash-prog"><i><span style="width:${pct}%"></span></i><b>${fmt(l.ret)}</b>${l.order ? `<small class="text-slate-400">/ ${fmt(l.order)}</small>` : ''}</span></td>
           <td>${esc(l.vendor || '-')}</td>
           <td>${dm(l.firstSend)}</td><td>${dm(l.lastRet)}</td>
           <td>${dayPill(l)}</td></tr>`;
       }).join('')}</tbody>
-      <tfoot><tr><td>รวม ${fmt(list.length)} LOT</td><td></td><td class="num">${fmt(tot('recv'))}</td><td class="num">${fmt(tot('sorting'))}</td><td class="num">${fmt(tot('sent'))}</td><td class="num">${fmt(tot('wip'))}</td><td>${fmt(tot('ret'))}</td><td colspan="4"></td></tr></tfoot>
+      <tfoot><tr><td>รวม ${fmt(list.length)} LOT</td><td></td><td class="num">${sew ? fmt(list.reduce((a, l) => a + n(sewOf(l.lot).total), 0)) : ''}</td><td class="num">${fmt(tot('recv'))}</td><td class="num">${fmt(tot('sorting'))}</td><td class="num">${fmt(tot('sent'))}</td><td class="num">${fmt(tot('wip'))}</td><td>${fmt(tot('ret'))}</td><td colspan="4"></td></tr></tfoot>
     </table>`;
   }
 
@@ -7356,6 +7398,7 @@ const F1Wash = (function(){
   }
 
   function enter(){
+    loadSew();
     if (!bound){
       bound = true;
       setInterval(() => { if (!document.querySelector('.shell[data-view="washing"]').classList.contains('hide')) load(true); }, 5 * 60 * 1000);
