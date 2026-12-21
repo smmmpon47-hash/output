@@ -2065,6 +2065,35 @@
 
     <div id="cutErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
 
+    <style>
+      .cut-charts{ display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:16px; }
+      @media (max-width:1023px){ .cut-charts{ grid-template-columns:minmax(0,1fr); } }
+      .cut-ch-h{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:6px 12px; }
+      .cut-ch-stats{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; font-weight:600; color:#64748B; }
+      .cut-ch-stats b{ color:#0F172A; font-weight:800; font-variant-numeric:tabular-nums; }
+      .cut-ch-stats b.red{ color:#BE123C; }
+      .cut-ch-box{ position:relative; height:230px; margin-top:10px; }
+      .cut-ch-empty.hidden{ display:none; }
+      .cut-ch-empty{ position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:#94A3B8; }
+      html.dark .cut-ch-stats b{ color:#F1F5F9; } html.dark .cut-ch-stats b.red{ color:#FDA4AF; }
+    </style>
+    <div class="cut-charts">
+      <section class="card soft p-5" aria-labelledby="cutChDayT">
+        <div class="cut-ch-h">
+          <div><p id="cutChDayT" class="text-base font-bold text-slate-800">ยอดตัดรายวัน</p><p class="text-[12px] text-slate-500 mt-1" id="cutChDaySub">แยกโต๊ะ A / B</p></div>
+          <div class="cut-ch-stats" id="cutChDayStats"></div>
+        </div>
+        <div class="cut-ch-box"><canvas id="cutChDay" role="img" aria-label="กราฟยอดตัดรายวันแยกโต๊ะ"></canvas><div class="cut-ch-empty hidden" id="cutChDayEmpty">ยังไม่มียอดตัด</div></div>
+      </section>
+      <section class="card soft p-5" aria-labelledby="cutChShopT">
+        <div class="cut-ch-h">
+          <div><p id="cutChShopT" class="text-base font-bold text-slate-800">ค้างที่ร้านตอนนี้</p><p class="text-[12px] text-slate-500 mt-1" id="cutChShopSub">แยกร้าน · สีแดง = ส่งไปเกิน 7 วัน</p></div>
+          <div class="cut-ch-stats" id="cutChShopStats"></div>
+        </div>
+        <div class="cut-ch-box"><canvas id="cutChShop" role="img" aria-label="กราฟยอดค้างที่ร้านปักและสกรีน"></canvas><div class="cut-ch-empty hidden" id="cutChShopEmpty">ไม่มีงานค้างที่ร้าน</div></div>
+      </section>
+    </div>
+
     <section class="card soft p-5" aria-labelledby="cutDayTitle">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div><p id="cutDayTitle" class="text-base font-bold text-slate-800">วันนี้ตัดอะไรได้บ้าง</p><p class="text-[12px] text-slate-500 mt-1">ยอดตอนเย็นแยกโต๊ะ เทียบกับแผนตอนเช้า · แตะที่รุ่นเพื่อดูประวัติ</p></div>
@@ -2361,6 +2390,8 @@ function applyDashChartTheme(){
   });
   // กราฟสรุปรายวันใช้สีแท่ง/ลายตามธีม ต้องวาดใหม่
   if (typeof dailyChartLines !== 'undefined' && dailyChartLines.length) renderDailyChart(dailyChartLines, false);
+  // กราฟหน้า Cutting Dept ใช้สีตามธีม
+  if (typeof F1Cut !== 'undefined' && F1Cut.redrawCharts) F1Cut.redrawCharts();
 }
 function toggleDashTheme(){
   // สลับธีมแบบวงกลมขยายจากปุ่ม (เบราว์เซอร์ที่รองรับ) · ไม่รองรับ = สีค่อยๆ เปลี่ยนทั้งหน้า
@@ -6658,6 +6689,114 @@ const F1Cut = (function(){
     $('cutKPending').textContent = fmt((data.pending || []).reduce((a, p) => a + n(p.out), 0));
     $('cutFlowPend').classList.toggle('is-current', (data.pending || []).some(p => n(p.days) > (n(data.overdueDays) || 7)));
     renderTrack(); renderDays(); renderRepair(); renderLots(); renderSend(); renderPend();
+    renderCharts();
+  }
+
+  /* ---------- กราฟ: ยอดตัดรายวัน (โต๊ะ A / B) + ค้างที่ร้าน ---------- */
+  let chDay = null, chShop = null, chAllAsked = false;
+  const CH_MIN_DAYS = 14;   // เลือกช่วงสั้นกว่านี้ (เช่น วันนี้) กราฟจะย้อนดู 14 วันล่าสุด แล้วไฮไลต์ช่วงที่เลือก
+  const chCol = () => isDashDark()
+    ? { a: '#D6B97B', b: '#7DD3FC', o: '#94A3B8', fade: .28, avg: '#E2E8F0', ok: '#D6B97B', late: '#FB7185', emb: '#D6B97B', scr: '#F9A8D4' }
+    : { a: '#4F46E5', b: '#06B6D4', o: '#94A3B8', fade: .25, avg: '#334155', ok: '#F59E0B', late: '#E11D48', emb: '#D97706', scr: '#DB2777' };
+  const alpha = (hex, a) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
+  const addDays = (s, k) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + k); return iso(d); };
+  function renderCharts(){ renderDayChart(); renderShopChart(); }
+  function renderDayChart(){
+    const cv = $('cutChDay'); if (!cv || !data) return;
+    const from = data.from || $('cutFrom').value, to = data.to || $('cutTo').value || iso(new Date());
+    const span = from ? dayN(from, to) : 0;
+    let start = from, src = data.daily, wide = false;
+    if (!from || span < CH_MIN_DAYS){
+      start = addDays(to, -(CH_MIN_DAYS - 1)); wide = true;
+      if (allData) src = allData.daily;
+      else if (!chAllAsked){ chAllAsked = true; ensureLots().then(() => { if (allData) renderDayChart(); }); }
+    }
+    const by = {}; (src || []).forEach(d => by[d.date] = d);
+    const days = []; for (let d = start; d <= to; d = addDays(d, 1)) days.push(d);
+    // วันอาทิตย์ที่ไม่มียอด ไม่ต้องโชว์ (โรงงานหยุด)
+    const list = days.filter(d => new Date(d + 'T00:00:00').getDay() !== 0 || (by[d] && (n(by[d].A) + n(by[d].B) + n(by[d].other)) > 0));
+    const inSel = d => (!from || d >= from) && d <= to;
+    const C = chCol();
+    const val = (d, k) => by[d] ? n(by[d][k]) : 0;
+    const tot = d => val(d, 'A') + val(d, 'B') + val(d, 'other');
+    const worked = list.filter(d => tot(d) > 0);
+    const sum = worked.reduce((a, d) => a + tot(d), 0), avg = worked.length ? sum / worked.length : 0;
+    const best = worked.reduce((m, d) => tot(d) > (m ? tot(m) : -1) ? d : m, '');
+    $('cutChDaySub').textContent = wide ? `${CH_MIN_DAYS} วันล่าสุด · แยกโต๊ะ A / B` + (from ? ' · สีเข้ม = ช่วงที่เลือก' : '') : `${dmy(from)} – ${dmy(to)} · แยกโต๊ะ A / B`;
+    $('cutChDayStats').innerHTML = worked.length ? `<span>เฉลี่ย <b>${fmt(Math.round(avg))}</b> ตัว/วัน</span><span>สูงสุด <b>${fmt(tot(best))}</b> (${dm(best)})</span>` : '';
+    $('cutChDayEmpty').classList.toggle('hidden', worked.length > 0);
+    const bg = (c) => list.map(d => wide && from && !inSel(d) ? alpha(c, C.fade) : c);
+    const ds = [
+      { label: 'โต๊ะ A', data: list.map(d => val(d, 'A')), backgroundColor: bg(C.a), _solid: C.a, stack: 's', borderRadius: 4, maxBarThickness: 34 },
+      { label: 'โต๊ะ B', data: list.map(d => val(d, 'B')), backgroundColor: bg(C.b), _solid: C.b, stack: 's', borderRadius: 4, maxBarThickness: 34 }
+    ];
+    if (list.some(d => val(d, 'other'))) ds.push({ label: 'อื่นๆ', data: list.map(d => val(d, 'other')), backgroundColor: bg(C.o), _solid: C.o, stack: 's', borderRadius: 4, maxBarThickness: 34 });
+    if (worked.length > 1) ds.push({ type: 'line', label: 'เฉลี่ย', data: list.map(() => Math.round(avg)), borderColor: C.avg, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHitRadius: 0, order: -1 });
+    if (chDay) chDay.destroy();
+    chDay = new Chart(cv.getContext('2d'), {
+      type: 'bar',
+      data: { labels: list.map(dm), datasets: ds },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          datalabels: { display: false },
+          legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', color: dashTick(), font: { size: 12, weight: '600' },
+            // สีในคำอธิบายใช้สีเข้มเสมอ (แท่งนอกช่วงที่เลือกเป็นสีจาง)
+            generateLabels: ch => Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l => { const d = ch.data.datasets[l.datasetIndex];
+              if (d._solid){ l.fillStyle = d._solid; l.strokeStyle = d._solid; } else { l.pointStyle = 'line'; l.lineDash = [5, 4]; } return l; }) } },
+          tooltip: { filter: i => i.dataset.type !== 'line', callbacks: {
+            title: it => dmy(list[it[0].dataIndex]),
+            footer: it => 'รวม ' + fmt(tot(list[it[0].dataIndex])) + ' ตัว' } }
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
+          y: { stacked: true, beginAtZero: true, grid: { color: dashGrid() }, border: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, callback: v => fmt(v) } }
+        }
+      }
+    });
+  }
+  function renderShopChart(){
+    const cv = $('cutChShop'); if (!cv || !data) return;
+    const C = chCol(), lim = n(data.overdueDays) || 7;
+    $('cutChShopSub').textContent = `แยกร้าน · สีแดง = ส่งไปเกิน ${lim} วันยังไม่กลับ`;
+    const g = {};
+    (data.pending || []).forEach(p => {
+      const k = (p.job === 'scr' ? 'สกรีน' : 'ปัก') + ' · ' + (p.vendor || 'ไม่ระบุร้าน');
+      const x = g[k] || (g[k] = { k, job: p.job, ok: 0, late: 0, lots: 0, lateLots: 0 });
+      if (n(p.days) > lim){ x.late += n(p.out); x.lateLots++; } else x.ok += n(p.out);
+      x.lots++;
+    });
+    const rows = Object.values(g).sort((a, b) => (b.ok + b.late) - (a.ok + a.late));
+    const total = rows.reduce((a, r) => a + r.ok + r.late, 0), late = rows.reduce((a, r) => a + r.late, 0);
+    $('cutChShopStats').innerHTML = total ? `<span>รวม <b>${fmt(total)}</b> ตัว</span>${late ? `<span>เกิน ${lim} วัน <b class="red">${fmt(late)}</b></span>` : ''}` : '';
+    $('cutChShopEmpty').classList.toggle('hidden', rows.length > 0);
+    if (chShop) chShop.destroy();
+    chShop = new Chart(cv.getContext('2d'), {
+      type: 'bar',
+      data: { labels: rows.map(r => r.k), datasets: [
+        { label: `ไม่เกิน ${lim} วัน`, data: rows.map(r => r.ok), backgroundColor: rows.map(r => r.job === 'scr' ? C.scr : C.emb), stack: 's', borderRadius: 4, maxBarThickness: 26 },
+        { label: `เกิน ${lim} วัน`, data: rows.map(r => r.late), backgroundColor: C.late, stack: 's', borderRadius: 4, maxBarThickness: 26 }
+      ] },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+        layout: { padding: { right: 44 } },
+        plugins: {
+          legend: { display: false },
+          // ยอดรวมต่อร้านที่ปลายแท่ง
+          datalabels: { display: c => c.datasetIndex === 1 && (rows[c.dataIndex].ok + rows[c.dataIndex].late) > 0, anchor: 'end', align: 'end', offset: 4, clamp: true,
+            color: dashTick(), font: { size: 12, weight: '700' }, formatter: (v, c) => fmt(rows[c.dataIndex].ok + rows[c.dataIndex].late) },
+          tooltip: { callbacks: { afterBody: it => { const r = rows[it[0].dataIndex]; return `${r.lots} LOT${r.lateLots ? ` · ${r.lateLots} LOT เกิน ${lim} วัน` : ''}`; } } }
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true, grid: { color: dashGrid() }, border: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, callback: v => fmt(v) } },
+          y: { stacked: true, grid: { display: false }, ticks: { color: dashTick(), font: { size: 12, weight: '600' } } }
+        },
+        // แตะแท่ง → เปิดแท็บ "ค้างที่ร้าน" ด้านล่าง
+        onClick: (e, els) => { if (!els.length) return; const b = document.querySelector('#cutDetTabs [data-pane="pend"]'); if (b){ b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+        onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; }
+      }
+    });
   }
 
   const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
@@ -7068,7 +7207,8 @@ const F1Cut = (function(){
   function findPick(i){ const l = findHits[i]; if (l) openLot(l.lot); }
   function findKey(e){ if (e.key === 'Enter'){ e.preventDefault(); findPick(0); } if (e.key === 'Escape'){ $('cutQ').value = ''; find(); } }
 
-  return { trackTabSet, trackMore, find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
+  const redrawCharts = () => { if (data && $('cutChDay') && document.documentElement.getAttribute('data-view') === 'cutting') renderCharts(); };
+  return { redrawCharts, trackTabSet, trackMore, find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
 })();
 
 /* =========================================================
