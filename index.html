@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="app-version" content="20261219-1800">
+<meta name="app-version" content="20261221-0900">
 <script>
 /* ถ้าเบราว์เซอร์ยังเปิดหน้าเก่าที่จำไว้ (GitHub Pages เก็บแคช ~10 นาที) ให้โหลดเวอร์ชันล่าสุดเอง */
 (function(){
-  var mine = '20261219-1800';
+  var mine = '20261221-0900';
   function check(){
     try {
       fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -1787,6 +1787,15 @@
     .cut-day-h{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; padding:10px 14px; background:#F8FAFC; border-bottom:1px solid #E2E8F0; }
     .cut-day-h b{ font-size:15px; color:#0F172A; }
     .cut-day-h span{ font-size:13px; font-weight:700; color:#475569; }
+    .cut-vs{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .cut-vs-col{ padding:10px 14px 12px; min-width:0; }
+    .cut-vs-col + .cut-vs-col{ border-left:1px solid #E2E8F0; }
+    .cut-vs-h{ display:flex; justify-content:space-between; gap:8px; margin:0 0 6px; padding-bottom:6px; border-bottom:2px solid #E2E8F0; font-size:12.5px; font-weight:700; color:#64748B; }
+    .cut-vs-h span:first-child{ font-size:14px; font-weight:800; color:#0F172A; }
+    .cut-vs-col:first-child .cut-vs-h{ border-color:#FCD34D; } .cut-vs-col + .cut-vs-col .cut-vs-h{ border-color:#5EEAD4; }
+    .cut-tblk + .cut-tblk{ margin-top:10px; padding-top:8px; border-top:1px dashed #E2E8F0; }
+    @media (max-width:760px){ .cut-vs{ grid-template-columns:1fr; } .cut-vs-col + .cut-vs-col{ border-left:0; border-top:1px solid #E2E8F0; } }
+    html.dark .cut-vs-h span:first-child{ color:#F1F5F9; } html.dark .cut-vs-col + .cut-vs-col{ border-color:var(--d-line2); }
     .cut-cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
     .cut-col{ padding:10px 14px 12px; min-width:0; }
     .cut-col + .cut-col{ border-left:1px solid #F1F5F9; }
@@ -6868,12 +6877,23 @@ const F1Cut = (function(){
           <div class="cut-qs"><span class="q">${fmt(r.qty)}<span class="cut-go" aria-hidden="true">›</span></span><span class="cut-cum${full ? ' full' : ''}">สะสม <b>${fmt(c)}</b>${o ? ` / ${fmt(o)}` : ''}</span></div></button>`; };
       const col = t => { const it = rows.filter(r => r.table === t), sum = it.reduce((a, r) => a + n(r.qty), 0), x = tmap[d + '|' + t] || {}, pp = n(x.people);
         const meta = [it.some(r => r.method) ? '' : [x.hand ? 'ปูมือ' : '', x.machine ? 'ปูเครื่อง' : ''].filter(Boolean).join(' + '), pp ? pp + ' คน' : '', pp && sum ? fmt(Math.round(sum / pp)) + ' ตัว/คน' : ''].filter(Boolean).join(' · ');
-        return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag${t === 'B' ? ' b' : ''}">โต๊ะ ${esc(t || '-')}</span>${meta ? `<span class="cut-tmeta">${meta}</span>` : ''}<span class="cut-col-sum">${it.length ? fmt(sum) + ' ตัว' : ''}</span></div>
-          ${it.length ? it.map(item).join('') : '<div class="cut-none">ไม่มี</div>'}</div>`; };
-      const planTxt = plan.length ? ` · แผน ${plan.length} รุ่น ตัดแล้ว ${plan.length - notCut.length}` : (d === today ? ' · ยังไม่ได้ลงแผน' : '');
+        if (!it.length) return '';
+        return `<div class="cut-tblk"><div class="cut-col-h"><span class="cut-tag${t === 'B' ? ' b' : ''}">โต๊ะ ${esc(t || '-')}</span>${meta ? `<span class="cut-tmeta">${meta}</span>` : ''}<span class="cut-col-sum">${fmt(sum)} ตัว</span></div>
+          ${it.map(item).join('')}</div>`; };
+      // ฝั่งแผน: แต่ละรุ่นที่ลงแผนไว้ + ตัดได้เท่าไหร่ในวันนั้น
+      const planItem = p => { const L = lotOf(p.lot), q = rows.filter(r => r.lot === p.lot).reduce((a, r) => a + n(r.qty), 0), c = cum(p.lot, d), o = orderOf(p.lot);
+        return `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
+          <div class="m">${esc(p.model || L.model || '-')}</div>
+          <div class="s">LOT ${esc(p.lot)}${(p.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(p.shipment || L.shipment) : ''}</div></div>
+          <div class="cut-qs">${q ? `<span class="cut-st ok">ตัดแล้ว ${fmt(q)}</span>` : `<span class="cut-st no">${d >= today ? 'ยังไม่ได้ตัด' : 'ไม่ได้ตัด'}</span>`}<span class="cut-cum${o && c >= o ? ' full' : ''}">สะสม <b>${fmt(c)}</b>${o ? ` / ${fmt(o)}` : ''}</span></div></button>`; };
+      const planTxt = plan.length ? ` · แผน ${plan.length} รุ่น ตัดตามแผน ${plan.length - notCut.length}` : '';
       return `<div class="cut-day"><div class="cut-day-h"><b>${d === today ? 'วันนี้ · ' : ''}${dmy(d)}</b><span>ตัดรวม <b class="text-slate-800">${fmt(total)}</b> ตัว · ${cutLots.size} รุ่น${planTxt}</span></div>
-        ${rows.length ? `<div class="cut-cols">${tables.map(col).join('')}</div>` : '<div class="cut-none" style="padding:14px 16px">ยังไม่มียอดตัดของวันนี้ (กรอกตอนเย็น)</div>'}
-        ${notCut.length ? `<div class="cut-notcut"><span class="h">ลงแผนไว้แต่ยังไม่ได้ตัด ${notCut.length} รุ่น</span>${notCut.map(p => `<button type="button" class="cut-nc" data-cut-lot="${esc(p.lot)}">${esc(p.model || lotOf(p.lot).model || p.lot)} <small>LOT ${esc(p.lot)}</small></button>`).join('')}</div>` : ''}
+        <div class="cut-vs">
+          <div class="cut-vs-col"><p class="cut-vs-h"><span>แผนตอนเช้า</span><span>${plan.length ? `${plan.length} รุ่น · ตัดแล้ว ${plan.length - notCut.length}` : ''}</span></p>
+            ${plan.length ? plan.map(planItem).join('') : `<div class="cut-none">${d === today ? 'ยังไม่ได้ลงแผน' : 'ไม่ได้ลงแผน'}</div>`}</div>
+          <div class="cut-vs-col"><p class="cut-vs-h"><span>ตัดจริงตอนเย็น</span><span>${rows.length ? `${fmt(total)} ตัว · ${cutLots.size} รุ่น` : ''}</span></p>
+            ${rows.length ? tables.map(col).join('') : `<div class="cut-none">${d === today ? 'ยังไม่มียอด (กรอกตอนเย็น)' : 'ไม่มียอดตัด'}</div>`}</div>
+        </div>
         ${dn.length ? `<div class="cut-daynote"><p class="h">หมายเหตุ</p>${dn.map(x => `<div class="r"><span class="cut-tag${x.table === 'B' ? ' b' : ''}">โต๊ะ ${esc(x.table || '-')}</span><span>${esc(x.note)}</span></div>`).join('')}</div>` : ''}</div>`;
     }).join('');
   }
