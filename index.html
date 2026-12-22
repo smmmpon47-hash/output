@@ -7770,7 +7770,13 @@ const F1MH = (function(){
     const q = el('mhSearchInput').value.trim().toUpperCase().replace(/\s+/g, '');
     if (!q){
       const today = ymd(new Date());
-      const act = lots.filter(l => l.active);
+      // active จากระบบนับ 3 วันปฏิทิน → เช้าวันจันทร์หลังหยุดเสาร์–อาทิตย์จะเหลือ 0
+      // ถ้าเป็น 0 ให้นับจากวันผลิตล่าสุดแทน: LOT ที่มียอดเย็บภายใน 3 วันก่อนวันผลิตล่าสุด และยังเย็บไม่ครบ
+      let act = lots.filter(l => l.active);
+      if (!act.length){
+        const lastDay = lots.reduce((m, l) => (l.sew && l.sew.last > m ? l.sew.last : m), '');
+        if (lastDay) act = lots.filter(l => l.sew && daysBetween(l.sew.last, lastDay) <= 2 && !(l.poQty && l.sew.total >= l.poQty));
+      }
       // ตามแผนจะเริ่มเย็บภายใน 7 วัน แต่ยังไม่มียอด
       const soon = lots.filter(l => !l.sew && l.plan && l.plan.start && daysBetween(today, l.plan.start) <= 7)
         .sort((a, b) => a.plan.start < b.plan.start ? -1 : 1);
