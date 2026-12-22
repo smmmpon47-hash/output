@@ -2209,6 +2209,13 @@
     .wash-vend > div{ border-left:4px solid var(--vc, #E2E8F0) !important; }
     .wash-dot{ display:inline-block; width:9px; height:9px; border-radius:999px; background:var(--vc); margin-right:7px; vertical-align:1px; }
     html.dark .wash-vchip{ color:color-mix(in srgb, var(--vc) 55%, white); background:color-mix(in srgb, var(--vc) 22%, transparent); }
+    .wash-smpl-sum{ display:flex; flex-wrap:wrap; gap:8px; }
+    .wash-smpl-sum span{ font-size:12.5px; font-weight:600; color:#475569; background:#F1F5F9; border-radius:10px; padding:5px 11px; }
+    .wash-smpl-sum span b{ font-size:14px; color:#0F172A; }
+    .wash-smpl-sum span.warn{ background:#FFFBEB; color:#92400E; } .wash-smpl-sum span.warn b{ color:#B45309; }
+    .wash-tbl.wash-smpl td.wash-method{ max-width:220px; white-space:normal; font-size:12.5px; line-height:1.4; }
+    html.dark .wash-smpl-sum span{ background:rgba(148,163,184,.12); color:#CBD5E1; } html.dark .wash-smpl-sum span b{ color:#F1F5F9; }
+    html.dark .wash-smpl-sum span.warn{ background:rgba(245,158,11,.14); color:#FCD34D; } html.dark .wash-smpl-sum span.warn b{ color:#FCD34D; }
     .wash-sub{ display:block; font-size:11px; font-weight:600; color:#64748B; margin-top:2px; }
     .wash-sub.over{ color:#BE123C; } .wash-over{ color:#BE123C; font-weight:800; }
     html.dark .wash-sub{ color:#94A3B8; } html.dark .wash-sub.over, html.dark .wash-over{ color:#FDA4AF; }
@@ -2303,6 +2310,13 @@
       <p class="text-base font-bold text-slate-800">ค้างฟอกแยกตามโรงฟอก</p>
       <p class="text-[12px] text-slate-500">ยอดที่ส่งไปแล้วยังไม่ได้รับกลับ ตอนนี้</p>
       <div id="washVendors" class="mt-3"><div class="cut-skel"></div></div>
+    </div>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">งานตัวอย่างส่งฟอก (SMPL)</p>
+      <p class="text-[12px] text-slate-500">งานที่ยังค้างที่โรงฟอกทั้งหมด + งานที่ส่ง / รับกลับในช่วงวันที่ที่เลือก · งานเทียบอยู่ที่ไหน · ค่าฟอกต่อตัว</p>
+      <div id="washSmplSum" class="wash-smpl-sum mt-3"></div>
+      <div id="washSmpl" class="wash-wrap mt-2"><div class="cut-skel"></div></div>
     </div>
 
     <div class="card soft p-5">
@@ -7351,10 +7365,10 @@ const F1Wash = (function(){
   async function load(silent){
     if (!ready()){
       err('ยังไม่ได้ตั้งค่า WASHING_API_URL (URL ของ Apps Script ชีตแผนกฟอก)');
-      ['washToday', 'washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<p class="wash-empty">รอเชื่อมชีตแผนกฟอก</p>');
+      ['washToday', 'washLots', 'washVendors', 'washSmpl', 'washDaily'].forEach(id => $(id).innerHTML = '<p class="wash-empty">รอเชื่อมชีตแผนกฟอก</p>');
       return;
     }
-    if (!silent && !data) ['washToday', 'washLots', 'washVendors', 'washDaily'].forEach(id => $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>');
+    if (!silent && !data) ['washToday', 'washLots', 'washVendors', 'washSmpl', 'washDaily'].forEach(id => $(id).innerHTML = '<div class="cut-skel"></div><div class="cut-skel"></div>');
     try {
       const j = await fetchDash($('washFrom').value, $('washTo').value);
       data = j; err('');
@@ -7388,7 +7402,7 @@ const F1Wash = (function(){
     $('washKWipHint').textContent = wip ? `ค้างที่โรงฟอก ${fmt(cnt(l => l.wip > 0))} LOT` : 'ค้างที่โรงฟอกตอนนี้';
     const up = data.updated ? new Date(data.updated) : null;
     $('washUpdated').textContent = 'ยอดจากหน้ากรอกแผนกฟอก' + (up ? ` · อัปเดต ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')} น.` : '');
-    renderToday(); renderLots(); renderVendors(); renderDaily();
+    renderToday(); renderLots(); renderVendors(); renderSamples(); renderDaily();
   }
 
   function renderToday(){
@@ -7465,6 +7479,39 @@ const F1Wash = (function(){
     $('washVendors').innerHTML = list.length
       ? `<div class="wash-vend">${list.map(v => `<div style="--vc:${vendColor(v.name === 'ไม่ระบุ' ? '' : v.name)}"><p class="n"><i class="wash-dot"></i>${esc(v.name)}</p><p class="v">${fmt(v.wip)} <small>ตัว</small></p><p class="s">${fmt(v.lots)} LOT · ค้างนานสุด ${fmt(v.maxDays)} วัน</p></div>`).join('')}</div>`
       : '<p class="wash-empty">ไม่มีงานค้างที่โรงฟอก</p>';
+  }
+
+  function renderSamples(){
+    const all = data.samples || [];
+    const from = data.from || '', to = data.to || '';
+    const inR = d => !!d && (!from || d >= from) && (!to || d <= to);
+    const list = all.filter(x => x.status === 'wash' || inR(x.sent) || inR(x.retDate))
+      .sort((a, b) => (a.status === 'wash' ? 0 : 1) - (b.status === 'wash' ? 0 : 1) || b.sent.localeCompare(a.sent));
+    const pend = all.filter(x => x.status === 'wash');
+    const refOut = all.filter(x => x.refAt === 'vendor' || x.refAt === 'pending');
+    const cost = all.filter(x => inR(x.retDate)).reduce((a, x) => a + n(x.cost), 0);
+    $('washSmplSum').innerHTML = `<span><b>${fmt(pend.length)}</b> รายการค้างที่โรงฟอก (${fmt(pend.reduce((a, x) => a + n(x.qty), 0))} ตัว)</span>`
+      + `<span class="${refOut.length ? 'warn' : ''}"><b>${fmt(refOut.length)}</b> งานเทียบอยู่นอกห้องตัวอย่าง</span>`
+      + `<span>ค่าฟอกตัวอย่างที่รับกลับช่วงนี้ <b>${cost ? fmt(Math.round(cost)) : '0'}</b> บาท</span>`;
+    if (!list.length){ $('washSmpl').innerHTML = '<p class="wash-empty">ไม่มีงานตัวอย่างค้าง และไม่มีการส่งในช่วงวันที่ที่เลือก</p>'; return; }
+    const refCell = x => !x.ref ? '<span class="wash-sub">ไม่ได้แนบ</span>'
+      : `${esc(x.ref)}<span class="wash-sub ${x.refAt === 'back' ? '' : 'wash-over'}">${x.refAt === 'vendor' ? 'อยู่ที่ ' + esc(x.vendor) : x.refAt === 'pending' ? 'งานกลับแล้ว งานเทียบยังไม่กลับ' : 'กลับห้องตัวอย่างแล้ว'}${x.refBy ? ' · เบิกโดย ' + esc(x.refBy) : ''}</span>`;
+    const dayCls = x => x.status === 'back' ? 'done' : n(x.days) > 7 ? 'late' : n(x.days) > 3 ? 'warn' : '';
+    $('washSmpl').innerHTML = `<table class="wash-tbl wash-smpl"><thead><tr>
+        <th>SMPL</th><th>งาน</th><th class="num">จำนวน</th><th>โรงฟอก</th><th>วิธีฟอก</th><th>งานเทียบ</th><th>ส่ง</th><th>รับกลับ</th><th>วัน</th><th class="num">ราคา/ตัว</th><th class="num">รวม</th>
+      </tr></thead><tbody>${list.map(x => `<tr>
+        <td><b>${esc(x.smpl)}</b></td>
+        <td>${esc(x.type)} <span class="wash-sub">ครั้งที่ ${fmt(x.round)}</span></td>
+        <td class="num">${fmt(x.qty)}</td>
+        <td>${vendChip(x.vendor)}</td>
+        <td class="wash-method">${esc(x.method || '-')}</td>
+        <td class="wash-method">${refCell(x)}</td>
+        <td>${dm(x.sent)}</td>
+        <td>${x.retDate ? dm(x.retDate) : '<span class="wash-over">ค้างฟอก</span>'}</td>
+        <td><span class="wash-day ${dayCls(x)}">${fmt(x.days)} วัน</span></td>
+        <td class="num">${x.price ? fmt(x.price) : (x.status === 'back' ? '<span class="wash-sub">รอใส่ราคา</span>' : '-')}</td>
+        <td class="num">${x.cost ? fmt(Math.round(x.cost)) : '-'}</td>
+      </tr>`).join('')}</tbody></table>`;
   }
 
   function renderDaily(){
