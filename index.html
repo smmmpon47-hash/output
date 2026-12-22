@@ -2203,6 +2203,12 @@
     .wash-tbl td.lot b{ color:#0F172A; } .wash-tbl td.lot small{ display:block; font-size:12px; color:#64748B; }
     .wash-tbl td.sort{ color:#B45309; font-weight:800; } .wash-tbl td.wip{ color:#B91C1C; font-weight:800; }
     .wash-tbl td.zero{ color:#CBD5E1; font-weight:600; }
+    .wash-vchip{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--vc); background:color-mix(in srgb, var(--vc) 12%, transparent); border-radius:999px; padding:2px 10px 2px 8px; white-space:nowrap; }
+    .wash-vchip::before{ content:''; width:7px; height:7px; border-radius:999px; background:var(--vc); }
+    .cut-item .wash-vchip{ margin-top:4px; }
+    .wash-vend > div{ border-left:4px solid var(--vc, #E2E8F0) !important; }
+    .wash-dot{ display:inline-block; width:9px; height:9px; border-radius:999px; background:var(--vc); margin-right:7px; vertical-align:1px; }
+    html.dark .wash-vchip{ color:color-mix(in srgb, var(--vc) 55%, white); background:color-mix(in srgb, var(--vc) 22%, transparent); }
     .wash-sub{ display:block; font-size:11px; font-weight:600; color:#64748B; margin-top:2px; }
     .wash-sub.over{ color:#BE123C; } .wash-over{ color:#BE123C; font-weight:800; }
     html.dark .wash-sub{ color:#94A3B8; } html.dark .wash-sub.over, html.dark .wash-over{ color:#FDA4AF; }
@@ -7306,6 +7312,16 @@ const F1Wash = (function(){
     }
     return sewPromise;
   }
+  // สีประจำโรงฟอก: เรียงตามรายชื่อใน Wash_Vendors (โรงเดิมได้สีเดิมเสมอ) · โรงที่ไม่อยู่ในรายชื่อใช้สีจากชื่อ
+  const VEND_COLORS = ['#2563EB', '#7C3AED', '#0D9488', '#D97706', '#DB2777', '#059669', '#DC2626', '#4F46E5', '#0891B2', '#65A30D'];
+  function vendColor(name){
+    const v = String(name || '').trim(); if (!v) return '#94A3B8';
+    const list = (data && data.vendors) || [];
+    let i = list.findIndex(x => x.toLowerCase() === v.toLowerCase());
+    if (i < 0){ i = 0; for (const c of v) i = (i * 31 + c.charCodeAt(0)) >>> 0; }
+    return VEND_COLORS[i % VEND_COLORS.length];
+  }
+  const vendChip = name => name ? `<span class="wash-vchip" style="--vc:${vendColor(name)}">${esc(name)}</span>` : '-';
   const sewOf = lot => sew ? (sew[String(lot).toUpperCase()] || { total: 0, last: '' }) : null;
   const $ = id => document.getElementById(id);
   const ready = () => typeof WASHING_API_URL === 'string' && WASHING_API_URL.indexOf('http') === 0;
@@ -7390,7 +7406,7 @@ const F1Wash = (function(){
       const items = Object.values(m).sort((a, b) => b.qty - a.qty);
       const total = items.reduce((a, x) => a + x.qty, 0);
       return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag ${tag}">${title}</span><span class="cut-col-sum">${fmt(total)} ตัว</span></div>
-        ${items.length ? items.map(x => `<div class="cut-item"><div><p class="m">${esc(x.model || '-')}</p><p class="s">LOT ${esc(x.lot)}${showVendor && x.vendor ? ' · ' + esc(x.vendor) : ''}</p></div><span class="q">${fmt(x.qty)}</span></div>`).join('') : '<p class="cut-none">ไม่มี</p>'}</div>`;
+        ${items.length ? items.map(x => `<div class="cut-item"><div><p class="m">${esc(x.model || '-')}</p><p class="s">LOT ${esc(x.lot)}</p>${showVendor && x.vendor ? vendChip(x.vendor) : ''}</div><span class="q">${fmt(x.qty)}</span></div>`).join('') : '<p class="cut-none">ไม่มี</p>'}</div>`;
     };
     $('washToday').innerHTML = `<div class="cut-day"><div class="cut-cols">${col('recv', 'รับจากเย็บ', '', false)}${col('sent', 'ส่งฟอก', 'emb', true)}${col('ret', 'รับฟอก', 'b', true)}</div></div>`;
   }
@@ -7430,7 +7446,7 @@ const F1Wash = (function(){
           <td class="num">${l.order ? fmt(l.order) : '-'}</td>
           ${sewCell(l)}${recvCell(l)}${cell(l.sorting, 'sort')}${cell(l.sent)}${cell(l.wip, 'wip')}
           <td><span class="wash-prog"><i><span style="width:${pct}%"></span></i><b>${fmt(l.ret)}</b>${l.order ? `<small class="text-slate-400">/ ${fmt(l.order)}</small>` : ''}</span></td>
-          <td>${esc(l.vendor || '-')}</td>
+          <td>${vendChip(l.vendor)}</td>
           <td>${dm(l.firstSend)}</td><td>${dm(l.lastRet)}</td>
           <td>${dayPill(l)}</td></tr>`;
       }).join('')}</tbody>
@@ -7447,7 +7463,7 @@ const F1Wash = (function(){
     });
     const list = Object.values(m).sort((a, b) => b.wip - a.wip);
     $('washVendors').innerHTML = list.length
-      ? `<div class="wash-vend">${list.map(v => `<div><p class="n">${esc(v.name)}</p><p class="v">${fmt(v.wip)} <small>ตัว</small></p><p class="s">${fmt(v.lots)} LOT · ค้างนานสุด ${fmt(v.maxDays)} วัน</p></div>`).join('')}</div>`
+      ? `<div class="wash-vend">${list.map(v => `<div style="--vc:${vendColor(v.name === 'ไม่ระบุ' ? '' : v.name)}"><p class="n"><i class="wash-dot"></i>${esc(v.name)}</p><p class="v">${fmt(v.wip)} <small>ตัว</small></p><p class="s">${fmt(v.lots)} LOT · ค้างนานสุด ${fmt(v.maxDays)} วัน</p></div>`).join('')}</div>`
       : '<p class="wash-empty">ไม่มีงานค้างที่โรงฟอก</p>';
   }
 
