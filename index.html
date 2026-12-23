@@ -1997,9 +1997,18 @@
     .cut-tmeta{ font-size:11.5px; font-weight:700; color:#64748B; margin-right:auto; margin-left:8px; }
     .cut-line{ margin-left:6px; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; background:#FCE7F3; color:#9D174D; vertical-align:2px; white-space:nowrap; }
     html.dark .cut-line{ background:rgba(236,72,153,.18); color:#F9A8D4; }
+    /* สีต่อไลน์: B C D E F Bags A G H */
+    .cut-line.l0{ background:#FFE4E6; color:#BE123C; } .cut-line.l1{ background:#DBEAFE; color:#1D4ED8; } .cut-line.l2{ background:#EDE9FE; color:#6D28D9; }
+    .cut-line.l3{ background:#FAE8FF; color:#A21CAF; } .cut-line.l4{ background:#ECFCCB; color:#4D7C0F; } .cut-line.l5{ background:#F3E8DC; color:#7C4A1E; }
+    .cut-line.l6{ background:#CCFBF1; color:#0F766E; } .cut-line.l7{ background:#E0E7FF; color:#3730A3; } .cut-line.l8{ background:#FEF9C3; color:#854D0E; }
+    html.dark .cut-line.l0{ background:rgba(244,63,94,.18); color:#FDA4AF; } html.dark .cut-line.l1{ background:rgba(59,130,246,.2); color:#93C5FD; } html.dark .cut-line.l2{ background:rgba(139,92,246,.2); color:#C4B5FD; }
+    html.dark .cut-line.l3{ background:rgba(217,70,239,.18); color:#F0ABFC; } html.dark .cut-line.l4{ background:rgba(132,204,22,.16); color:#BEF264; } html.dark .cut-line.l5{ background:rgba(180,120,60,.22); color:#E7C9A5; }
+    html.dark .cut-line.l6{ background:rgba(20,184,166,.18); color:#5EEAD4; } html.dark .cut-line.l7{ background:rgba(99,102,241,.2); color:#A5B4FC; } html.dark .cut-line.l8{ background:rgba(234,179,8,.18); color:#FDE047; }
     .cut-meth{ margin-left:6px; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; background:#F1F5F9; color:#475569; vertical-align:2px; }
     .cut-meth.mc{ background:#EDE9FE; color:#5B21B6; }
-    .cut-out{ margin-left:6px; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; background:#E0F2FE; color:#075985; vertical-align:2px; }
+    .cut-out{ margin-left:6px; font-size:10.5px; font-weight:800; padding:0 7px; border-radius:999px; background:transparent; border:1.5px solid #F97316; color:#C2410C; vertical-align:2px; white-space:nowrap; }
+    .cut-out.in{ border-color:#10B981; color:#047857; }
+    html.dark .cut-out{ border-color:#FB923C; color:#FDBA74; } html.dark .cut-out.in{ border-color:#34D399; color:#6EE7B7; }
     .cut-notcut{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:10px 16px; border-top:1px solid #F1F5F9; background:#F8FAFC; }
     .cut-notcut .h{ font-size:12px; font-weight:800; color:#B45309; margin-right:4px; }
     .cut-nc{ border:1px solid #FDE68A; background:#FFFBEB; color:#92400E; border-radius:999px; padding:3px 10px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
@@ -2114,6 +2123,34 @@
       .cut-ch-box{ position:relative; height:230px; margin-top:10px; }
       .cut-ch-empty.hidden{ display:none; }
       .cut-ch-empty{ position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:#94A3B8; }
+      /* ค้างที่ร้าน: วงแหวนสัดส่วนต่อร้าน + รายการร้าน */
+      .cut-ch-box.cut-sv{ height:auto; min-height:230px; }
+      .cut-sv{ display:grid; grid-template-columns:150px minmax(0,1fr); gap:18px; align-items:center; }
+      .cut-sv-ring{ position:relative; width:150px; height:150px; border-radius:50%; }
+      .cut-sv-ring::after{ content:''; position:absolute; inset:18px; border-radius:50%; background:#fff; box-shadow:inset 0 1px 3px rgba(15,23,42,.06); }
+      .cut-sv-mid{ position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+      .cut-sv-mid b{ font-size:26px; font-weight:800; color:#0F172A; line-height:1.1; font-variant-numeric:tabular-nums; }
+      .cut-sv-mid small{ font-size:11.5px; font-weight:700; color:#64748B; }
+      .cut-sv-mid .late{ margin-top:4px; font-size:11px; font-weight:800; color:#BE123C; background:#FFE4E6; border-radius:999px; padding:1px 8px; }
+      .cut-sv-list{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+      .cut-sv-row{ display:block; width:100%; text-align:left; font:inherit; border:0; background:transparent; border-radius:12px; padding:6px 8px; cursor:pointer; }
+      .cut-sv-row:hover{ background:#F1F5F9; }
+      .cut-sv-top{ display:flex; align-items:center; gap:8px; }
+      .cut-sv-dot{ width:10px; height:10px; border-radius:3px; flex:none; }
+      .cut-sv-name{ flex:1; min-width:0; font-size:13.5px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .cut-sv-name small{ font-weight:700; color:#64748B; }
+      .cut-sv-q{ font-size:15px; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums; white-space:nowrap; }
+      .cut-sv-q small{ font-size:11px; font-weight:600; color:#94A3B8; }
+      .cut-sv-bar{ display:flex; height:6px; margin:6px 0 4px 18px; border-radius:3px; overflow:hidden; background:#EEF2F7; }
+      .cut-sv-bar i{ display:block; height:100%; }
+      .cut-sv-bar i.late{ background:repeating-linear-gradient(135deg,#E11D48 0 4px,#F43F5E 4px 8px); }
+      .cut-sv-x{ margin-left:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11.5px; font-weight:600; color:#64748B; }
+      .cut-sv-x b{ color:#BE123C; font-weight:800; }
+      @media (max-width:520px){ .cut-sv{ grid-template-columns:1fr; justify-items:center; } .cut-sv-list{ width:100%; max-height:none; } }
+      html.dark .cut-sv-ring::after{ background:var(--d-card); box-shadow:none; }
+      html.dark .cut-sv-mid b, html.dark .cut-sv-name, html.dark .cut-sv-q{ color:#F1F5F9; }
+      html.dark .cut-sv-mid .late{ background:rgba(244,63,94,.2); color:#FDA4AF; } html.dark .cut-sv-x b{ color:#FDA4AF; }
+      html.dark .cut-sv-row:hover{ background:rgba(255,255,255,.04); } html.dark .cut-sv-bar{ background:var(--d-line2); }
       html.dark .cut-ch-stats b{ color:#F1F5F9; } html.dark .cut-ch-stats b.red{ color:#FDA4AF; }
     </style>
     <div class="cut-charts">
@@ -2129,7 +2166,7 @@
           <div><p id="cutChShopT" class="text-base font-bold text-slate-800">ค้างที่ร้านตอนนี้</p><p class="text-[12px] text-slate-500 mt-1" id="cutChShopSub">แยกร้าน · สีแดง = ส่งไปเกิน 7 วัน</p></div>
           <div class="cut-ch-stats" id="cutChShopStats"></div>
         </div>
-        <div class="cut-ch-box"><canvas id="cutChShop" role="img" aria-label="กราฟยอดค้างที่ร้านปักและสกรีน"></canvas><div class="cut-ch-empty hidden" id="cutChShopEmpty">ไม่มีงานค้างที่ร้าน</div></div>
+        <div class="cut-ch-box cut-sv" id="cutShopViz"><div class="cut-ch-empty" id="cutChShopEmpty">กำลังโหลด...</div></div>
       </section>
     </div>
 
@@ -6755,7 +6792,7 @@ const F1Cut = (function(){
   }
 
   /* ---------- กราฟ: ยอดตัดรายวัน (โต๊ะ A / B) + ค้างที่ร้าน ---------- */
-  let chDay = null, chShop = null, chAllAsked = false;
+  let chDay = null, chAllAsked = false;
   const CH_MIN_DAYS = 14;   // เลือกช่วงสั้นกว่านี้ (เช่น วันนี้) กราฟจะย้อนดู 14 วันล่าสุด แล้วไฮไลต์ช่วงที่เลือก
   const chCol = () => isDashDark()
     ? { a: '#D6B97B', b: '#7DD3FC', o: '#94A3B8', fade: .28, avg: '#E2E8F0', ok: '#D6B97B', late: '#FB7185', emb: '#D6B97B', scr: '#F9A8D4' }
@@ -6818,54 +6855,55 @@ const F1Cut = (function(){
       }
     });
   }
+  // ค้างที่ร้าน: วงแหวน = สัดส่วนยอดค้างของแต่ละร้าน · รายการ = ยอดค้าง แท่ง (ลายแดง = เกิน N วัน) และ LOT ที่นานสุด
+  const SHOP_COL = ['#6366F1', '#F59E0B', '#EC4899', '#14B8A6', '#8B5CF6', '#0EA5E9', '#84CC16', '#F97316'];
+  const SHOP_COL_D = ['#A5B4FC', '#D6B97B', '#F9A8D4', '#5EEAD4', '#C4B5FD', '#7DD3FC', '#BEF264', '#FDBA74'];
   function renderShopChart(){
-    const cv = $('cutChShop'); if (!cv || !data) return;
-    const C = chCol(), lim = n(data.overdueDays) || 7;
-    $('cutChShopSub').textContent = `แยกร้าน · สีแดง = ส่งไปเกิน ${lim} วันยังไม่กลับ`;
+    const box = $('cutShopViz'); if (!box || !data) return;
+    const lim = n(data.overdueDays) || 7;
+    $('cutChShopSub').textContent = `ทุกร้านรวมกัน · ลายแดง = ส่งไปเกิน ${lim} วันยังไม่กลับ`;
+    if (!Array.isArray(data.pending)){ box.innerHTML = '<div class="cut-ch-empty">Apps Script ยังเป็นเวอร์ชันเก่า</div>'; $('cutChShopStats').innerHTML = ''; return; }
     const g = {};
-    (data.pending || []).forEach(p => {
-      const k = (p.job === 'scr' ? 'สกรีน' : 'ปัก') + ' · ' + (p.vendor || 'ไม่ระบุร้าน');
-      const x = g[k] || (g[k] = { k, job: p.job, ok: 0, late: 0, lots: 0, lateLots: 0 });
+    data.pending.forEach(p => {
+      const k = (p.job === 'scr' ? 'สกรีน' : 'ปัก') + '|' + (p.vendor || 'ไม่ระบุร้าน');
+      const x = g[k] || (g[k] = { job: p.job === 'scr' ? 'สกรีน' : 'ปัก', vendor: p.vendor || 'ไม่ระบุร้าน', ok: 0, late: 0, lots: 0, lateLots: 0, oldest: 0 });
       if (n(p.days) > lim){ x.late += n(p.out); x.lateLots++; } else x.ok += n(p.out);
-      x.lots++;
+      x.lots++; x.oldest = Math.max(x.oldest, n(p.days));
     });
     const rows = Object.values(g).sort((a, b) => (b.ok + b.late) - (a.ok + a.late));
     const total = rows.reduce((a, r) => a + r.ok + r.late, 0), late = rows.reduce((a, r) => a + r.late, 0);
-    $('cutChShopStats').innerHTML = total ? `<span>รวม <b>${fmt(total)}</b> ตัว</span>${late ? `<span>เกิน ${lim} วัน <b class="red">${fmt(late)}</b></span>` : ''}` : '';
-    $('cutChShopEmpty').classList.toggle('hidden', rows.length > 0);
-    if (chShop) chShop.destroy();
-    chShop = new Chart(cv.getContext('2d'), {
-      type: 'bar',
-      data: { labels: rows.map(r => r.k), datasets: [
-        { label: `ไม่เกิน ${lim} วัน`, data: rows.map(r => r.ok), backgroundColor: rows.map(r => r.job === 'scr' ? C.scr : C.emb), stack: 's', borderRadius: 4, maxBarThickness: 26 },
-        { label: `เกิน ${lim} วัน`, data: rows.map(r => r.late), backgroundColor: C.late, stack: 's', borderRadius: 4, maxBarThickness: 26 }
-      ] },
-      options: {
-        indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
-        layout: { padding: { right: 44 } },
-        plugins: {
-          legend: { display: false },
-          // ยอดรวมต่อร้านที่ปลายแท่ง
-          datalabels: { display: c => c.datasetIndex === 1 && (rows[c.dataIndex].ok + rows[c.dataIndex].late) > 0, anchor: 'end', align: 'end', offset: 4, clamp: true,
-            color: dashTick(), font: { size: 12, weight: '700' }, formatter: (v, c) => fmt(rows[c.dataIndex].ok + rows[c.dataIndex].late) },
-          tooltip: { callbacks: { afterBody: it => { const r = rows[it[0].dataIndex]; return `${r.lots} LOT${r.lateLots ? ` · ${r.lateLots} LOT เกิน ${lim} วัน` : ''}`; } } }
-        },
-        scales: {
-          x: { stacked: true, beginAtZero: true, grid: { color: dashGrid() }, border: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, callback: v => fmt(v) } },
-          y: { stacked: true, grid: { display: false }, ticks: { color: dashTick(), font: { size: 12, weight: '600' } } }
-        },
-        // แตะแท่ง → เปิดแท็บ "ค้างที่ร้าน" ด้านล่าง
-        onClick: (e, els) => { if (!els.length) return; const b = document.querySelector('#cutDetTabs [data-pane="pend"]'); if (b){ b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
-        onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; }
-      }
-    });
+    const lots = rows.reduce((a, r) => a + r.lots, 0);
+    $('cutChShopStats').innerHTML = total ? `<span><b>${fmt(rows.length)}</b> ร้าน · <b>${fmt(lots)}</b> LOT</span>` : '';
+    if (!rows.length){ box.innerHTML = '<div class="cut-ch-empty">ไม่มีงานค้างที่ร้าน รับกลับครบแล้ว</div>'; return; }
+    const pal = isDashDark() ? SHOP_COL_D : SHOP_COL, col = i => pal[i % pal.length];
+    // วงแหวน: conic-gradient ตามสัดส่วน (เว้นช่องเล็ก ๆ ระหว่างร้าน)
+    let acc = 0; const seg = [];
+    const gap = rows.length > 1 ? 0.6 : 0, bgc = isDashDark() ? 'var(--d-card)' : '#fff';
+    rows.forEach((r, i) => { const a = acc, b = acc + (r.ok + r.late) / total * 100; acc = b;
+      seg.push(`${col(i)} ${a}% ${Math.max(a, b - gap)}%`, `${bgc} ${Math.max(a, b - gap)}% ${b}%`); });
+    const max = Math.max(...rows.map(r => r.ok + r.late));
+    box.innerHTML = `<div class="cut-sv-ring" style="background:conic-gradient(${seg.join(',')})" role="img" aria-label="ค้างที่ร้านรวม ${fmt(total)} ตัว">
+        <div class="cut-sv-mid"><b>${fmt(total)}</b><small>ตัวค้างที่ร้าน</small>${late ? `<span class="late">เกิน ${lim} วัน ${fmt(late)}</span>` : ''}</div></div>
+      <div class="cut-sv-list">${rows.map((r, i) => { const t = r.ok + r.late;
+        return `<button type="button" class="cut-sv-row" data-sv-pend><div class="cut-sv-top"><span class="cut-sv-dot" style="background:${col(i)}"></span>
+          <span class="cut-sv-name">${esc(r.vendor)} <small>· ${r.job}</small></span><span class="cut-sv-q">${fmt(t)} <small>ตัว</small></span></div>
+          <div class="cut-sv-bar" aria-hidden="true"><i style="width:${(r.ok / max * 100).toFixed(1)}%;background:${col(i)}"></i><i class="late" style="width:${(r.late / max * 100).toFixed(1)}%"></i></div>
+          <div class="cut-sv-x">${r.lots} LOT · นานสุด ${r.oldest} วัน${r.late ? ` · <b>เกิน ${lim} วัน ${fmt(r.late)}</b>` : ''}</div></button>`; }).join('')}</div>`;
+    // แตะร้าน → เปิดแท็บ "ค้างที่ร้าน" ด้านล่าง
+    box.querySelectorAll('[data-sv-pend]').forEach(b => b.onclick = () => { const t = document.querySelector('#cutDetTabs [data-pane="pend"]'); if (t){ t.click(); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
   }
+
 
   const byDate = list => { const m = {}; list.forEach(x => (m[x.date] = m[x.date] || []).push(x)); return Object.keys(m).sort().reverse().map(d => [d, m[d]]); };
   const lotOf = lot => (data && data.lots || []).find(l => l.lot === lot) || {};
   // ไลน์เย็บที่รับงาน (Master_LOT คอลัมน์ G)
+  // แต่ละไลน์คนละสี (ไลน์ที่ไม่อยู่ในรายการ ได้สีตามชื่อ ไม่ซ้ำกันทุกครั้ง)
+  const LINE_KEYS = ['B', 'C', 'D', 'E', 'F', 'BAGS', 'A', 'G', 'H'];
+  const lineCls = l => { const k = String(l).trim().toUpperCase().replace(/^LINE\s*/, ''), i = LINE_KEYS.indexOf(k);
+    if (i >= 0) return 'l' + i;
+    let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'l' + (h % LINE_KEYS.length); };
   const lineTag = lot => { const L = (allLots && allLots[String(lot).toUpperCase()]) || lotOf(lot), l = String(L.line || '').trim();
-    return l ? `<span class="cut-line">ไลน์ ${esc(l)}</span>` : ''; };
+    return l ? `<span class="cut-line ${lineCls(l)}">ไลน์ ${esc(l)}</span>` : ''; };
   const dm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '-';
   // ส่งปัก / สกรีนสะสมเทียบ Order ของ LOT
   const pctOf = (done, order) => order > 0 ? Math.round(done / order * 100) : 0;
@@ -7084,7 +7122,7 @@ const F1Cut = (function(){
       const total = rows.reduce((a, r) => a + n(r.qty), 0);
       const item = r => { const L = lotOf(r.lot), c = cum(r.lot, d), o = orderOf(r.lot), full = o && c >= o;
         return `<button type="button" class="cut-item" data-cut-lot="${esc(r.lot)}"><div style="min-width:0;flex:1">
-          <div class="m">${esc(r.model || L.model || '-')}${lineTag(r.lot)}${r.method ? `<span class="cut-meth${r.method === 'ปูเครื่อง' ? ' mc' : ''}">${esc(r.method)}</span>` : ''}${plan.length && !planned.has(r.lot) ? '<span class="cut-out">นอกแผน</span>' : ''}</div>
+          <div class="m">${esc(r.model || L.model || '-')}${lineTag(r.lot)}${r.method ? `<span class="cut-meth${r.method === 'ปูเครื่อง' ? ' mc' : ''}">${esc(r.method)}</span>` : ''}${plan.length ? (planned.has(r.lot) ? '<span class="cut-out in">✓ ตามแผน</span>' : '<span class="cut-out">นอกแผน</span>') : ''}</div>
           <div class="s">LOT ${esc(r.lot)}${(r.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(r.shipment || L.shipment) : ''}</div>
           ${r.note ? `<div class="cut-note">${esc(r.note)}</div>` : ''}</div>
           <div class="cut-qs"><span class="q">${fmt(r.qty)}<span class="cut-go" aria-hidden="true">›</span></span><span class="cut-cum${full ? ' full' : ''}">สะสม <b>${fmt(c)}</b>${o ? ` / ${fmt(o)}` : ''}</span></div></button>`; };
