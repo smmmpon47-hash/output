@@ -6800,14 +6800,26 @@ const F1Cut = (function(){
   const alpha = (hex, a) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
   const addDays = (s, k) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + k); return iso(d); };
   function renderCharts(){ renderDayChart(); renderShopChart(); }
+  // แถบพื้นหลังบอกช่วงวันที่ที่เลือก (วาดก่อนแท่ง)
+  const selBand = { id: 'cutSelBand', beforeDatasetsDraw(ch, a, o){
+    const r = o && o.range; if (!r || r[0] < 0) return;
+    const x = ch.scales.x, area = ch.chartArea, step = x.getPixelForValue(1) - x.getPixelForValue(0) || area.width;
+    const l = x.getPixelForValue(r[0]) - step / 2, rr = x.getPixelForValue(r[1]) + step / 2, c = ch.ctx;
+    c.save(); c.fillStyle = o.color; c.beginPath();
+    if (c.roundRect) c.roundRect(l + 2, area.top - 6, rr - l - 4, area.bottom - area.top + 6, 8); else c.rect(l + 2, area.top - 6, rr - l - 4, area.bottom - area.top + 6);
+    c.fill();
+    // วันที่เลือกยังไม่มียอด (เช่น วันนี้ยังไม่กรอกตอนเย็น)
+    if (o.empty){ c.fillStyle = o.text; c.font = '600 11px Kanit, sans-serif'; c.textAlign = 'center';
+      const t = c.measureText(o.empty).width < rr - l - 8 ? o.empty : '–'; c.fillText(t, (l + rr) / 2, area.bottom - 10); }
+    c.restore(); } };
   function renderDayChart(){
     const cv = $('cutChDay'); if (!cv || !data) return;
     const from = data.from || $('cutFrom').value, to = data.to || $('cutTo').value || iso(new Date());
     const span = from ? dayN(from, to) : 0;
-    let start = from, src = data.daily, wide = false;
+    let start = from, src = data.daily, tabs = data.tables || [], wide = false;
     if (!from || span < CH_MIN_DAYS){
       start = addDays(to, -(CH_MIN_DAYS - 1)); wide = true;
-      if (allData) src = allData.daily;
+      if (allData){ src = allData.daily; tabs = allData.tables || []; }
       else if (!chAllAsked){ chAllAsked = true; ensureLots().then(() => { if (allData) renderDayChart(); }); }
     }
     const by = {}; (src || []).forEach(d => by[d.date] = d);
@@ -6815,42 +6827,59 @@ const F1Cut = (function(){
     // วันอาทิตย์ที่ไม่มียอด ไม่ต้องโชว์ (โรงงานหยุด)
     const list = days.filter(d => new Date(d + 'T00:00:00').getDay() !== 0 || (by[d] && (n(by[d].A) + n(by[d].B) + n(by[d].other)) > 0));
     const inSel = d => (!from || d >= from) && d <= to;
-    const C = chCol();
+    const C = chCol(), dark = isDashDark();
     const val = (d, k) => by[d] ? n(by[d][k]) : 0;
     const tot = d => val(d, 'A') + val(d, 'B') + val(d, 'other');
+    // ตัว/คน ต่อวัน: ยอดของโต๊ะที่กรอกจำนวนคน ÷ จำนวนคนรวม
+    const ppl = {}; tabs.forEach(t => { if (n(t.people)) { const x = ppl[t.date] || (ppl[t.date] = { p: 0, q: 0 }); x.p += n(t.people); x.q += val(t.date, t.table); } });
+    const perP = d => ppl[d] && ppl[d].p ? Math.round(ppl[d].q / ppl[d].p) : null;
     const worked = list.filter(d => tot(d) > 0);
     const sum = worked.reduce((a, d) => a + tot(d), 0), avg = worked.length ? sum / worked.length : 0;
     const best = worked.reduce((m, d) => tot(d) > (m ? tot(m) : -1) ? d : m, '');
-    $('cutChDaySub').textContent = wide ? `${CH_MIN_DAYS} วันล่าสุด · แยกโต๊ะ A / B` + (from ? ' · สีเข้ม = ช่วงที่เลือก' : '') : `${dmy(from)} – ${dmy(to)} · แยกโต๊ะ A / B`;
-    $('cutChDayStats').innerHTML = worked.length ? `<span>เฉลี่ย <b>${fmt(Math.round(avg))}</b> ตัว/วัน</span><span>สูงสุด <b>${fmt(tot(best))}</b> (${dm(best)})</span>` : '';
+    const pp = worked.map(perP).filter(v => v != null), ppAvg = pp.length ? Math.round(pp.reduce((a, v) => a + v, 0) / pp.length) : 0;
+    $('cutChDaySub').textContent = (wide ? `${CH_MIN_DAYS} วันล่าสุด` + (from ? ' · พื้นสี = วันที่เลือก' : '') : `${dmy(from)} – ${dmy(to)}`) + ' · แท่ง = ยอดตัด · เส้น = ตัว/คน';
+    $('cutChDayStats').innerHTML = worked.length ? `<span>เฉลี่ย <b>${fmt(Math.round(avg))}</b> ตัว/วัน</span>${ppAvg ? `<span><b>${fmt(ppAvg)}</b> ตัว/คน</span>` : ''}<span>สูงสุด <b>${fmt(tot(best))}</b> (${dm(best)})</span>` : '';
     $('cutChDayEmpty').classList.toggle('hidden', worked.length > 0);
-    const bg = (c) => list.map(d => wide && from && !inSel(d) ? alpha(c, C.fade) : c);
-    const ds = [
-      { label: 'โต๊ะ A', data: list.map(d => val(d, 'A')), backgroundColor: bg(C.a), _solid: C.a, stack: 's', borderRadius: 4, maxBarThickness: 34 },
-      { label: 'โต๊ะ B', data: list.map(d => val(d, 'B')), backgroundColor: bg(C.b), _solid: C.b, stack: 's', borderRadius: 4, maxBarThickness: 34 }
-    ];
-    if (list.some(d => val(d, 'other'))) ds.push({ label: 'อื่นๆ', data: list.map(d => val(d, 'other')), backgroundColor: bg(C.o), _solid: C.o, stack: 's', borderRadius: 4, maxBarThickness: 34 });
-    if (worked.length > 1) ds.push({ type: 'line', label: 'เฉลี่ย', data: list.map(() => Math.round(avg)), borderColor: C.avg, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHitRadius: 0, order: -1 });
+    const selIdx = wide && from ? list.map((d, i) => inSel(d) ? i : -1).filter(i => i >= 0) : [];
+    const bar = (label, k, color) => ({ label, data: list.map(d => val(d, k)), backgroundColor: color, _solid: color, stack: 's', borderRadius: 3, borderSkipped: false, maxBarThickness: 30, yAxisID: 'y',
+      datalabels: { display: false } });
+    const ds = [bar('โต๊ะ A', 'A', C.a), bar('โต๊ะ B', 'B', C.b)];
+    if (list.some(d => val(d, 'other'))) ds.push(bar('อื่นๆ', 'other', C.o));
+    // ยอดรวมบนหัวแท่ง (ติดกับชุดบนสุด)
+    ds[ds.length - 1].datalabels = { display: c => tot(list[c.dataIndex]) > 0 && c.chart.width >= 480 && c.chart.width / list.length >= 28, anchor: 'end', align: 'end', offset: 2, clamp: true,
+      color: dark ? '#E2E8F0' : '#334155', font: { size: list.length > 16 ? 9.5 : 11, weight: '700' },
+      formatter: (v, c) => { const t = tot(list[c.dataIndex]); return list.length > 16 && t >= 1000 ? (t / 1000).toFixed(1) + 'k' : fmt(t); } };
+    const lineCol = dark ? '#F1F5F9' : '#0F172A';
+    if (pp.length) ds.push({ type: 'line', label: 'ตัว/คน', data: list.map(perP), yAxisID: 'y2', borderColor: lineCol, backgroundColor: lineCol,
+      borderWidth: 2, tension: .35, spanGaps: true, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: dark ? '#0B1220' : '#fff', pointBorderWidth: 2, order: -1,
+      datalabels: { display: false } });
+    const yMax = Math.max(0, ...list.map(tot)) * 1.15 || 10;
     if (chDay) chDay.destroy();
     chDay = new Chart(cv.getContext('2d'), {
       type: 'bar',
       data: { labels: list.map(dm), datasets: ds },
+      plugins: [selBand],
       options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
         interaction: { mode: 'index', intersect: false },
+        layout: { padding: { top: 4 } },
         plugins: {
-          datalabels: { display: false },
+          cutSelBand: { range: selIdx.length ? [selIdx[0], selIdx[selIdx.length - 1]] : null, color: dark ? 'rgba(214,185,123,.12)' : 'rgba(79,70,229,.08)',
+            empty: selIdx.length && selIdx.every(i => !tot(list[i])) ? 'ยังไม่มียอด' : '', text: dashTick() },
           legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', color: dashTick(), font: { size: 12, weight: '600' },
-            // สีในคำอธิบายใช้สีเข้มเสมอ (แท่งนอกช่วงที่เลือกเป็นสีจาง)
             generateLabels: ch => Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l => { const d = ch.data.datasets[l.datasetIndex];
-              if (d._solid){ l.fillStyle = d._solid; l.strokeStyle = d._solid; } else { l.pointStyle = 'line'; l.lineDash = [5, 4]; } return l; }) } },
-          tooltip: { filter: i => i.dataset.type !== 'line', callbacks: {
+              if (d.type === 'line'){ l.pointStyle = 'circle'; l.fillStyle = dark ? '#0B1220' : '#fff'; l.strokeStyle = lineCol; l.lineWidth = 2; } else { l.fillStyle = d._solid; l.strokeStyle = d._solid; } return l; }) } },
+          tooltip: { callbacks: {
             title: it => dmy(list[it[0].dataIndex]),
-            footer: it => 'รวม ' + fmt(tot(list[it[0].dataIndex])) + ' ตัว' } }
+            label: it => it.dataset.type === 'line' ? ` ตัว/คน: ${it.raw == null ? '-' : fmt(it.raw)}` : ` ${it.dataset.label}: ${fmt(it.raw)} ตัว`,
+            footer: it => { const d = list[it[0].dataIndex], x = ppl[d]; return 'รวม ' + fmt(tot(d)) + ' ตัว' + (x && x.p ? ` · ${x.p} คน` : ''); } } }
         },
         scales: {
-          x: { stacked: true, grid: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
-          y: { stacked: true, beginAtZero: true, grid: { color: dashGrid() }, border: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, callback: v => fmt(v) } }
+          x: { stacked: true, grid: { display: false }, ticks: { color: c => selIdx.indexOf(c.index) >= 0 ? (dark ? '#D6B97B' : '#4338CA') : dashTick(),
+            font: c => ({ size: 11, weight: selIdx.indexOf(c.index) >= 0 ? '800' : '500' }), maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
+          y: { stacked: true, beginAtZero: true, suggestedMax: yMax, grid: { color: dashGrid() }, border: { display: false }, ticks: { color: dashTick(), font: { size: 11 }, maxTicksLimit: 5, callback: v => v >= 1000 ? (v / 1000) + 'k' : v } },
+          y2: { display: pp.length > 0, position: 'right', beginAtZero: true, suggestedMax: Math.max(...pp, 0) * 1.6 || 10, grid: { display: false }, border: { display: false },
+            ticks: { color: dashTick(), font: { size: 10.5 }, maxTicksLimit: 5 } }
         }
       }
     });
