@@ -1905,6 +1905,8 @@
     .cut-pend .cut-item .s b{ color:#334155; }
     .cut-late{ font-size:11px; font-weight:800; border-radius:999px; padding:2px 9px; background:#F1F5F9; color:#475569; white-space:nowrap; margin-left:6px; }
     .cut-late.over{ background:#FFE4E6; color:#BE123C; }
+    .cut-late.warn{ background:#FEF3C7; color:#92400E; }
+    .cut-shop .x b.warn{ color:#B45309; } html.dark .cut-shop .x b.warn{ color:#FCD34D; }
     .cut-skel{ height:72px; border-radius:14px; margin-bottom:10px; background:linear-gradient(90deg,#EEF2F7 25%,#F8FAFC 50%,#EEF2F7 75%); background-size:200% 100%; animation:cutsk 1.2s ease-in-out infinite; }
     @keyframes cutsk{ to{ background-position:-200% 0; } }
     button.cut-shop{ text-align:left; font:inherit; cursor:pointer; }
@@ -1969,7 +1971,7 @@
     .cut-owe{ display:block; font-size:11px; font-weight:700; color:#B45309; margin-top:2px; }
     html.dark .cut-shop{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-shop .v{ color:#F1F5F9; }
     html.dark .cut-shop.late{ background:rgba(244,63,94,.12); border-color:rgba(244,63,94,.35); }
-    html.dark .cut-late{ background:var(--d-card); color:#CBD5E1; } html.dark .cut-late.over{ background:rgba(244,63,94,.2); color:#FDA4AF; }
+    html.dark .cut-late{ background:var(--d-card); color:#CBD5E1; } html.dark .cut-late.over{ background:rgba(244,63,94,.2); color:#FDA4AF; } html.dark .cut-late.warn{ background:rgba(245,158,11,.18); color:#FCD34D; }
     html.dark .cut-pend .cut-item .s b{ color:#E2E8F0; }
     html.dark .cut-sheet{ background:var(--d-card); color:#E2E8F0; }
     html.dark .cut-fact{ background:var(--d-card2); border-color:var(--d-line2); } html.dark .cut-fact .v, html.dark .cut-tl .d, html.dark .cut-tl .q{ color:#F1F5F9; }
@@ -2143,6 +2145,7 @@
       .cut-sv-q small{ font-size:11px; font-weight:600; color:#94A3B8; }
       .cut-sv-bar{ display:flex; height:6px; margin:6px 0 4px 18px; border-radius:3px; overflow:hidden; background:#EEF2F7; }
       .cut-sv-bar i{ display:block; height:100%; }
+      .cut-sv-bar i.warn{ background:repeating-linear-gradient(135deg,#F59E0B 0 4px,#FBBF24 4px 8px); }
       .cut-sv-bar i.late{ background:repeating-linear-gradient(135deg,#E11D48 0 4px,#F43F5E 4px 8px); }
       .cut-sv-x{ margin-left:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11.5px; font-weight:600; color:#64748B; }
       .cut-sv-x b{ color:#BE123C; font-weight:800; }
@@ -2193,7 +2196,7 @@
     </section>
 
     <section class="card soft p-5" aria-labelledby="cutDetTitle">
-      <p id="cutDetTitle" class="text-base font-bold text-slate-800">ร้านปัก / สกรีน และงานซ่อม</p>
+      <p id="cutDetTitle" class="text-base font-bold text-slate-800">ร้านปัก / สกรีน และงานเปลี่ยนชิ้น</p>
       <div class="cut-sum">
         <span>ตัด <b id="cutKCut">-</b></span><span class="cut-sum-ar" aria-hidden="true">→</span>
         <span>ส่งร้าน <b id="cutKEmb">-</b></span><span class="cut-sum-ar" aria-hidden="true">→</span>
@@ -2203,7 +2206,7 @@
       <div class="cut-ltabs" role="tablist" aria-label="หัวข้อรายละเอียด" id="cutDetTabs">
         <button type="button" role="tab" class="cut-ltab on" data-pane="sends">ส่ง / รับร้าน</button>
         <button type="button" role="tab" class="cut-ltab" data-pane="pend">ค้างที่ร้าน</button>
-        <button type="button" role="tab" class="cut-ltab" data-pane="repair">งานซ่อม</button>
+        <button type="button" role="tab" class="cut-ltab" data-pane="repair">งานเปลี่ยนชิ้น</button>
       </div>
       <div class="cut-pane" data-pane="sends"><p class="cut-pane-sub">แยกตามวัน งาน และร้าน</p><div id="cutSends" class="flex flex-col gap-4"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
       <div class="cut-pane hidden" data-pane="pend"><p class="cut-pane-sub" id="cutPendSub">ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่</p><div id="cutPend"><p class="text-center text-slate-400 py-6">กำลังโหลด...</p></div></div>
@@ -6890,17 +6893,17 @@ const F1Cut = (function(){
   function renderShopChart(){
     const box = $('cutShopViz'); if (!box || !data) return;
     const lim = n(data.overdueDays) || 7;
-    $('cutChShopSub').textContent = `ทุกร้านรวมกัน · ลายแดง = ส่งไปเกิน ${lim} วันยังไม่กลับ`;
+    $('cutChShopSub').textContent = `ทุกร้านรวมกัน · ลายเหลือง = ครบ ${WARN_DAYS} วัน · ลายแดง = เกิน ${lim} วัน`;
     if (!Array.isArray(data.pending)){ box.innerHTML = '<div class="cut-ch-empty">Apps Script ยังเป็นเวอร์ชันเก่า</div>'; $('cutChShopStats').innerHTML = ''; return; }
     const g = {};
     data.pending.forEach(p => {
       const k = (p.job === 'scr' ? 'สกรีน' : 'ปัก') + '|' + (p.vendor || 'ไม่ระบุร้าน');
-      const x = g[k] || (g[k] = { job: p.job === 'scr' ? 'สกรีน' : 'ปัก', vendor: p.vendor || 'ไม่ระบุร้าน', ok: 0, late: 0, lots: 0, lateLots: 0, oldest: 0 });
-      if (n(p.days) > lim){ x.late += n(p.out); x.lateLots++; } else x.ok += n(p.out);
+      const x = g[k] || (g[k] = { job: p.job === 'scr' ? 'สกรีน' : 'ปัก', vendor: p.vendor || 'ไม่ระบุร้าน', ok: 0, warn: 0, late: 0, lots: 0, lateLots: 0, oldest: 0 });
+      if (n(p.days) > lim){ x.late += n(p.out); x.lateLots++; } else if (n(p.days) >= WARN_DAYS) x.warn += n(p.out); else x.ok += n(p.out);
       x.lots++; x.oldest = Math.max(x.oldest, n(p.days));
     });
-    const rows = Object.values(g).sort((a, b) => (b.ok + b.late) - (a.ok + a.late));
-    const total = rows.reduce((a, r) => a + r.ok + r.late, 0), late = rows.reduce((a, r) => a + r.late, 0);
+    const rows = Object.values(g).sort((a, b) => (b.ok + b.warn + b.late) - (a.ok + a.warn + a.late));
+    const total = rows.reduce((a, r) => a + r.ok + r.warn + r.late, 0), late = rows.reduce((a, r) => a + r.late, 0);
     const lots = rows.reduce((a, r) => a + r.lots, 0);
     $('cutChShopStats').innerHTML = total ? `<span><b>${fmt(rows.length)}</b> ร้าน · <b>${fmt(lots)}</b> LOT</span>` : '';
     if (!rows.length){ box.innerHTML = '<div class="cut-ch-empty">ไม่มีงานค้างที่ร้าน รับกลับครบแล้ว</div>'; return; }
@@ -6908,15 +6911,15 @@ const F1Cut = (function(){
     // วงแหวน: conic-gradient ตามสัดส่วน (เว้นช่องเล็ก ๆ ระหว่างร้าน)
     let acc = 0; const seg = [];
     const gap = rows.length > 1 ? 0.6 : 0, bgc = isDashDark() ? 'var(--d-card)' : '#fff';
-    rows.forEach((r, i) => { const a = acc, b = acc + (r.ok + r.late) / total * 100; acc = b;
+    rows.forEach((r, i) => { const a = acc, b = acc + (r.ok + r.warn + r.late) / total * 100; acc = b;
       seg.push(`${col(i)} ${a}% ${Math.max(a, b - gap)}%`, `${bgc} ${Math.max(a, b - gap)}% ${b}%`); });
-    const max = Math.max(...rows.map(r => r.ok + r.late));
+    const max = Math.max(...rows.map(r => r.ok + r.warn + r.late));
     box.innerHTML = `<div class="cut-sv-ring" style="background:conic-gradient(${seg.join(',')})" role="img" aria-label="ค้างที่ร้านรวม ${fmt(total)} ตัว">
         <div class="cut-sv-mid"><b>${fmt(total)}</b><small>ตัวค้างที่ร้าน</small>${late ? `<span class="late">เกิน ${lim} วัน ${fmt(late)}</span>` : ''}</div></div>
-      <div class="cut-sv-list">${rows.map((r, i) => { const t = r.ok + r.late;
+      <div class="cut-sv-list">${rows.map((r, i) => { const t = r.ok + r.warn + r.late;
         return `<button type="button" class="cut-sv-row" data-sv-pend><div class="cut-sv-top"><span class="cut-sv-dot" style="background:${col(i)}"></span>
           <span class="cut-sv-name">${esc(r.vendor)} <small>· ${r.job}</small></span><span class="cut-sv-q">${fmt(t)} <small>ตัว</small></span></div>
-          <div class="cut-sv-bar" aria-hidden="true"><i style="width:${(r.ok / max * 100).toFixed(1)}%;background:${col(i)}"></i><i class="late" style="width:${(r.late / max * 100).toFixed(1)}%"></i></div>
+          <div class="cut-sv-bar" aria-hidden="true"><i style="width:${(r.ok / max * 100).toFixed(1)}%;background:${col(i)}"></i><i class="warn" style="width:${(r.warn / max * 100).toFixed(1)}%"></i><i class="late" style="width:${(r.late / max * 100).toFixed(1)}%"></i></div>
           <div class="cut-sv-x">${r.lots} LOT · นานสุด ${r.oldest} วัน${r.late ? ` · <b>เกิน ${lim} วัน ${fmt(r.late)}</b>` : ''}</div></button>`; }).join('')}</div>`;
     // แตะร้าน → เปิดแท็บ "ค้างที่ร้าน" ด้านล่าง
     box.querySelectorAll('[data-sv-pend]').forEach(b => b.onclick = () => { const t = document.querySelector('#cutDetTabs [data-pane="pend"]'); if (t){ t.click(); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
@@ -7060,11 +7063,11 @@ const F1Cut = (function(){
   function renderRepair(){
     const box = $('cutRepair'); if (!box) return;
     if (!Array.isArray(data.repairs)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ แล้ว Deploy เป็น New version</p>'; return; }
-    if (!data.repairs.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มีสรุปงานซ่อมในช่วงนี้</p>'; return; }
+    if (!data.repairs.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มีงานเปลี่ยนชิ้นในช่วงนี้</p>'; return; }
     const total = data.repairs.reduce((a, x) => a + n(x.qty), 0);
     const bySrc = {}; data.repairs.forEach(x => { bySrc[x.source || 'อื่นๆ'] = (bySrc[x.source || 'อื่นๆ'] || 0) + n(x.qty); });
     const src = Object.keys(bySrc).sort((a, b) => bySrc[b] - bySrc[a]);
-    const bar = `<div class="cut-srcbar" role="img" aria-label="สัดส่วนงานซ่อมตามต้นทาง">${src.map(k => `<span style="width:${bySrc[k] / total * 100}%;background:${SRC_COLOR[k] || '#94A3B8'}"></span>`).join('')}</div>`;
+    const bar = `<div class="cut-srcbar" role="img" aria-label="สัดส่วนงานเปลี่ยนชิ้นตามต้นทาง">${src.map(k => `<span style="width:${bySrc[k] / total * 100}%;background:${SRC_COLOR[k] || '#94A3B8'}"></span>`).join('')}</div>`;
     const legend = `<div class="cut-srclg">${src.map(k => `<span><i style="background:${SRC_COLOR[k] || '#94A3B8'}"></i>${esc(k)} <b>${fmt(bySrc[k])}</b> (${Math.round(bySrc[k] / total * 100)}%)</span>`).join('')}</div>`;
     const lots = {}; data.repairs.forEach(x => { const g = lots[x.lot] || (lots[x.lot] = { lot: x.lot, model: x.model, date: x.date, items: [], qty: 0 }); g.items.push(x); g.qty += n(x.qty); if (x.date > g.date) g.date = x.date; });
     const list = Object.values(lots).sort((a, b) => b.date.localeCompare(a.date));
@@ -7131,7 +7134,24 @@ const F1Cut = (function(){
     const grp = m => { const g = tabs.filter(t => n(t.people) && methOf(t) === m); const q = g.reduce((a, t) => a + (cutBy[t.date + '|' + t.table] || 0), 0), p = g.reduce((a, t) => a + n(t.people), 0); return p ? Math.round(q / p) : 0; };
     const ph = grp('ปูมือ'), pm = grp('ปูเครื่อง');
     $('cutPerSum').innerHTML = (ph || pm) ? `เฉลี่ยต่อคนต่อวัน${ph ? ` · ปูมือ <b>${fmt(ph)}</b>` : ''}${pm ? ` · ปูเครื่อง <b>${fmt(pm)}</b>` : ''} ตัว` : '';
-    if (!dates.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ยังไม่มียอดตัดหรือแผนในช่วงนี้</p>'; return; }
+    // ไม่มีอะไรในช่วงนี้: บอกให้ชัดว่ายังไม่ได้ลงแผนตัดวันนี้ + โชว์แผนวันถัดไปที่ลงไว้ล่วงหน้า (ถ้ามี)
+    if (!dates.length){
+      const isToday = data.to === today && (!data.from || data.from === today);
+      const next = isToday && allData && allData.plans ? allData.plans.filter(p => p.date > today).sort((a, b) => a.date.localeCompare(b.date)) : [];
+      const nd = next.length ? next[0].date : '', np = next.filter(p => p.date === nd);
+      const L2 = lot => (allLots && allLots[String(lot).toUpperCase()]) || lotOf(lot);
+      const planRow = p => { const L = lotOf(p.lot); return `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
+          <div class="m">${esc(p.model || L.model || '-')}${lineTag(p.lot)}</div><div class="s">LOT ${esc(p.lot)}${(p.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(p.shipment || L.shipment) : ''}</div></div>
+          <div class="cut-qs"><span class="cut-cum">ตัดแล้ว <b>${fmt(L2(p.lot).cutAll)}</b>${n(L2(p.lot).orderQty) ? ` / ${fmt(L2(p.lot).orderQty)}` : ''}</span></div></button>`; };
+      box.innerHTML = isToday ? `<div class="cut-day"><div class="cut-day-h"><b>วันนี้ · ${dmy(today)}</b><span>ยังไม่มียอดตัด</span></div>
+          <div class="cut-vs">
+            <div class="cut-vs-col"><p class="cut-vs-h"><span>แผนตัดวันนี้</span><span></span></p><div class="cut-none">ยังไม่ได้ลงแผนตัดของวันนี้ · ลงได้ที่หน้าแผนตัด (cutting-plan) แท็บแผนตัด</div></div>
+            <div class="cut-vs-col"><p class="cut-vs-h"><span>ตัดจริงตอนเย็น</span><span></span></p><div class="cut-none">ยังไม่มียอด (กรอกตอนเย็น)</div></div>
+          </div>
+          ${np.length ? `<div class="cut-col" style="border-top:1px solid #E2E8F0"><div class="cut-col-h"><span class="cut-tag">แผนตัด ${TH_WD[new Date(nd + 'T00:00:00').getDay()]} ${dmy(nd)}</span><span class="cut-col-sum">${np.length} รุ่น · ลงไว้ล่วงหน้า</span></div>${np.map(planRow).join('')}</div>` : ''}</div>`
+        : '<p class="text-center text-slate-400 py-6">ยังไม่มียอดตัดหรือแผนในช่วงนี้</p>';
+      return;
+    }
     const cum = (lot, d) => {
       if (allData && allData.cuts) return allData.cuts.reduce((a, c) => a + (c.lot === lot && c.date <= d ? n(c.qty) : 0), 0);
       return Math.max(0, n(lotOf(lot).cutAll) - data.cuts.reduce((a, c) => a + (c.lot === lot && c.date > d ? n(c.qty) : 0), 0));
@@ -7262,20 +7282,23 @@ const F1Cut = (function(){
 
   // ค้างที่ร้าน: สรุปต่อร้าน + รายการ LOT (ส่งไปนานสุดก่อน) · เตือนเมื่อเกิน overdueDays
   let pendShop = '', pendOpen = false;
+  // ส่งไปครบ WARN_DAYS วัน = ป้ายเหลือง · เกิน overdueDays (7) = ป้ายแดง
+  const WARN_DAYS = 5;
+  const ageCls = (days, lim) => n(days) > lim ? ' over' : n(days) >= WARN_DAYS ? ' warn' : '';
   function renderPend(){
     const box = $('cutPend');
     if (!Array.isArray(data.pending)){ box.innerHTML = '<p class="text-sm text-amber-700">Apps Script ยังเป็นเวอร์ชันเก่า: วางโค้ดใหม่ Run setup แล้ว Deploy เป็น New version</p>'; return; }
     const lim = n(data.overdueDays) || 7;
-    $('cutPendSub').textContent = `ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะการ์ดร้านเพื่อดูเฉพาะร้านนั้น · เตือนเมื่อส่งเกิน ${lim} วัน`;
+    $('cutPendSub').textContent = `ยอดค้างตอนนี้ ไม่ขึ้นกับช่วงวันที่ · แตะการ์ดร้านเพื่อดูเฉพาะร้านนั้น · ครบ ${WARN_DAYS} วัน ป้ายเหลือง · เกิน ${lim} วัน ป้ายแดง`;
     if (!data.pending.length){ box.innerHTML = '<p class="text-center text-slate-400 py-6">ไม่มีงานค้างที่ร้าน รับกลับครบทุก LOT แล้ว</p>'; return; }
     const late = data.pending.filter(p => n(p.days) > lim);
     const list = pendShop ? data.pending.filter(p => p.job + '|' + p.vendor === pendShop) : data.pending;
     const show = pendOpen ? list.length : 3;
     const jobT = j => j === 'scr' ? 'สกรีน' : 'ปัก';
     const tiles = (data.shops || []).map(s => `<button type="button" class="cut-shop${s.overdue ? ' late' : ''}${pendShop === s.job + '|' + s.vendor ? ' on' : ''}" onclick="F1Cut.pendPick('${s.job}|${esc(s.vendor).replace(/'/g, '&#39;')}')"><span class="cut-tag ${s.job}">${jobT(s.job)} · ${esc(s.vendor)}</span>
-      <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} งาน${s.overdue ? ` · <b>${fmt(s.overdue)} งานเกิน ${lim} วัน</b>` : ''}</p></button>`).join('');
+      <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} งาน${s.overdue ? ` · <b>${fmt(s.overdue)} งานเกิน ${lim} วัน</b>` : ''}${(w => w ? ` · <b class="warn">${fmt(w)} งานครบ ${WARN_DAYS} วัน</b>` : '')(data.pending.filter(p => p.job === s.job && p.vendor === s.vendor && ageCls(p.days, lim) === ' warn').length)}</p></button>`).join('');
     const item = p => `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
-      <div class="m">${esc(p.model || '-')}${lineTag(p.lot)}<span class="cut-late${n(p.days) > lim ? ' over' : ''}">ส่งไป ${fmt(p.days)} วัน</span></div>
+      <div class="m">${esc(p.model || '-')}${lineTag(p.lot)}<span class="cut-late${ageCls(p.days, lim)}">ส่งไป ${fmt(p.days)} วัน</span></div>
       <div class="s">LOT ${esc(p.lot)} · <b>${jobT(p.job)} · ${esc(p.vendor)}</b> · ส่ง ${dmy(p.since)}${p.shipment ? ' · กำหนดส่ง ' + dmy(p.shipment) : ''}</div>
       <div class="s">ส่งไป ${fmt(p.sent)} · รับกลับแล้ว ${fmt(p.ret)}${p.lastRet ? ' (ล่าสุด ' + dm(p.lastRet) + ')' : ''}</div></div>
       <div class="q">ค้าง ${fmt(p.out)}<span class="cut-go" aria-hidden="true">›</span></div></button>`;
