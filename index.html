@@ -2253,6 +2253,14 @@
     .wash-tbl.wash-smpl td.wash-method{ max-width:220px; white-space:normal; font-size:12.5px; line-height:1.4; }
     html.dark .wash-smpl-sum span{ background:rgba(148,163,184,.12); color:#CBD5E1; } html.dark .wash-smpl-sum span b{ color:#F1F5F9; }
     html.dark .wash-smpl-sum span.warn{ background:rgba(245,158,11,.14); color:#FCD34D; } html.dark .wash-smpl-sum span.warn b{ color:#FCD34D; }
+    .wash-vend > div[role=button]{ cursor:pointer; transition:opacity .15s, box-shadow .15s, transform .15s; }
+    .wash-vend > div[role=button]:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(15,23,42,.08); }
+    .wash-vend.filtering > div:not(.on){ opacity:.45; }
+    .wash-vend > div.on{ box-shadow:0 0 0 2px var(--vc) inset, 0 6px 16px rgba(15,23,42,.08); }
+    .wash-vendf{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; font-weight:600; color:#475569; }
+    .wash-vendf:not(:empty){ margin-top:10px; }
+    .wash-vendf button{ border:0; background:#F1F5F9; color:#334155; font-weight:700; font-size:12px; border-radius:999px; padding:3px 10px; cursor:pointer; }
+    html.dark .wash-vendf{ color:#CBD5E1; } html.dark .wash-vendf button{ background:rgba(148,163,184,.15); color:#E2E8F0; }
     .wash-sub{ display:block; font-size:11px; font-weight:600; color:#64748B; margin-top:2px; }
     .wash-sub.over{ color:#BE123C; } .wash-over{ color:#BE123C; font-weight:800; }
     html.dark .wash-sub{ color:#94A3B8; } html.dark .wash-sub.over, html.dark .wash-over{ color:#FDA4AF; }
@@ -2340,6 +2348,7 @@
         </div>
       </div>
       <div class="cut-ltabs" role="tablist" aria-label="กรองตามขั้นตอน" id="washTabs"></div>
+      <div id="washVendF" class="wash-vendf"></div>
       <div id="washLots" class="wash-wrap mt-2"><div class="cut-skel"></div><div class="cut-skel"></div></div>
     </div>
 
@@ -2358,7 +2367,7 @@
 
     <div class="card soft p-5">
       <p class="text-base font-bold text-slate-800">รับฟอกรายวัน</p>
-      <p class="text-[12px] text-slate-500">ยอดต่อวัน และรับฟอกสะสม · ตามช่วงวันที่ที่เลือก</p>
+      <p class="text-[12px] text-slate-500">ยอดต่อวันตามช่วงวันที่ที่เลือก · รับฟอกสะสมนับตั้งแต่วันแรกของช่วง (ยอดสะสมทั้งหมดของแต่ละรุ่นดูที่ตารางติดตามงาน)</p>
       <div id="washDaily" class="wash-wrap mt-3"><div class="cut-skel"></div></div>
     </div>
   </div>
@@ -7372,7 +7381,7 @@ const F1Cut = (function(){
    Flow: รับจากเย็บ → คัดแยก / รอส่ง → ส่งฟอก → ค้างฟอก → รับฟอก
    ========================================================= */
 const F1Wash = (function(){
-  let data = null, allLots = null, allAt = 0, allPromise = null, bound = false, tab = 'open';
+  let data = null, allLots = null, allAt = 0, allPromise = null, bound = false, tab = 'open', vendF = null;   // vendF = โรงฟอกที่กดกรอง ('' = ไม่ระบุ, null = ทุกโรง)
   // ยอดเย็บสะสมต่อ LOT (อ่านจากระบบแผนกเย็บ getModelHistory อย่างเดียว ไม่แก้อะไรฝั่งเย็บ) · เก็บไว้ 5 นาที
   let sew = null, sewAt = 0, sewPromise = null;
   function loadSew(){
@@ -7416,7 +7425,10 @@ const F1Wash = (function(){
     ['open', 'งานค้าง', l => l.sorting > 0 || l.wip > 0],
     ['sort', 'คัดแยก / รอส่ง', l => l.sorting > 0],
     ['wash', 'ค้างฟอก', l => l.wip > 0],
-    ['done', 'รับฟอกครบ', l => !l.sorting && !l.wip && l.ret > 0],
+    // ไม่มีงานค้างในแผนกฟอกแล้ว แต่ยอดรับฟอกยังไม่ถึง Order (รอเย็บส่งมาเพิ่ม)
+    ['part', 'รับฟอกบางส่วน', l => !l.sorting && !l.wip && l.ret > 0 && l.order > 0 && l.ret < l.order],
+    // รับฟอกครบ Order แล้ว (LOT ที่ไม่มี Order ใน Master_LOT ใช้ "ไม่มีงานค้าง" แทน)
+    ['done', 'รับฟอกครบ', l => l.order > 0 ? l.ret >= l.order : (!l.sorting && !l.wip && l.ret > 0)],
     ['all', 'ทั้งหมด', () => true]
   ];
 
@@ -7510,8 +7522,15 @@ const F1Wash = (function(){
   }
 
   function tabSet(k){ tab = k; renderLots(); }
+  const attr = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function vendSet(name){
+    vendF = name === null || vendF === name ? null : name;
+    renderVendors(); renderLots();
+    if (vendF !== null){ const el = $('washTabs'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
   function renderLots(){
-    const lots = data.lots;
+    const lots = vendF === null ? data.lots : data.lots.filter(l => (l.vendor || '') === vendF);
+    $('washVendF').innerHTML = vendF === null ? '' : `<span class="wash-vchip" style="--vc:${vendColor(vendF)}">${esc(vendF || 'ไม่ระบุโรงฟอก')}</span> <span>แสดงเฉพาะโรงนี้</span> <button type="button" onclick="F1Wash.vendSet(null)">ดูทุกโรง ✕</button>`;
     $('washTabs').innerHTML = TABS.map(([k, t, f]) =>
       `<button type="button" role="tab" class="cut-ltab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" onclick="F1Wash.tabSet('${k}')">${t}<span class="c">${fmt(lots.filter(f).length)}</span></button>`).join('');
     const f = (TABS.find(x => x[0] === tab) || TABS[0])[2];
@@ -7544,7 +7563,7 @@ const F1Wash = (function(){
     });
     const list = Object.values(m).sort((a, b) => b.wip - a.wip);
     $('washVendors').innerHTML = list.length
-      ? `<div class="wash-vend">${list.map(v => `<div style="--vc:${vendColor(v.name === 'ไม่ระบุ' ? '' : v.name)}"><p class="n"><i class="wash-dot"></i>${esc(v.name)}</p><p class="v">${fmt(v.wip)} <small>ตัว</small></p><p class="s">${fmt(v.lots)} LOT · ค้างนานสุด ${fmt(v.maxDays)} วัน</p></div>`).join('')}</div>`
+      ? `<div class="wash-vend${vendF !== null ? ' filtering' : ''}">${list.map(v => { const key = v.name === 'ไม่ระบุ' ? '' : v.name; return `<div role="button" tabindex="0" class="${vendF === key ? 'on' : ''}" title="กดเพื่อกรองตารางติดตามงานเหลือโรงนี้ · กดซ้ำเพื่อดูทุกโรง" data-v="${attr(key)}" onclick="F1Wash.vendSet(this.dataset.v)" onkeydown="if(event.key==='Enter')this.click()" style="--vc:${vendColor(key)}"><p class="n"><i class="wash-dot"></i>${esc(v.name)}</p><p class="v">${fmt(v.wip)} <small>ตัว</small></p><p class="s">${fmt(v.lots)} LOT · ค้างนานสุด ${fmt(v.maxDays)} วัน</p></div>`; }).join('')}</div>`
       : '<p class="wash-empty">ไม่มีงานค้างที่โรงฟอก</p>';
   }
 
@@ -7587,7 +7606,7 @@ const F1Wash = (function(){
     let acc = 0;
     const rows = days.map(d => { acc += n(d.ret); return { ...d, acc }; }).reverse();
     $('washDaily').innerHTML = `<table class="wash-tbl">
-      <thead><tr><th>วันที่</th><th class="num">รับจากเย็บ</th><th class="num">ส่งฟอก</th><th class="num">รับฟอก @วัน</th><th class="num">รับฟอกสะสม</th></tr></thead>
+      <thead><tr><th>วันที่</th><th class="num">รับจากเย็บ</th><th class="num">ส่งฟอก</th><th class="num">รับฟอก @วัน</th><th class="num">รับฟอกสะสม<small class="wash-sub">ตั้งแต่ ${thDay(data.from || days[0].date)}</small></th></tr></thead>
       <tbody>${rows.map(d => `<tr><td>${thDay(d.date)}</td>${cell(d.recv)}${cell(d.sent)}<td class="num"><b>${fmt(d.ret)}</b></td><td class="num">${fmt(d.acc)}</td></tr>`).join('')}</tbody>
     </table>`;
   }
@@ -7633,7 +7652,7 @@ const F1Wash = (function(){
     return parts.length ? `<p class="text-[12px] text-slate-500 mt-1">${parts.join(' · ')}</p>` : '';
   }
 
-  return { enter, custom, tabSet, ensureLots, step, extra };
+  return { enter, custom, tabSet, vendSet, ensureLots, step, extra };
 })();
 
 /* =======================================================
