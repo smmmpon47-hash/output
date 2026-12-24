@@ -7406,7 +7406,7 @@ const F1Cut = (function(){
 const F1Wash = (function(){
   let data = null, allLots = null, allAt = 0, allPromise = null, bound = false, tab = 'open', vendF = null;   // vendF = โรงฟอกที่กดกรอง ('' = ไม่ระบุ, null = ทุกโรง)
   // ยอดเย็บสะสมต่อ LOT (อ่านจากระบบแผนกเย็บ getModelHistory อย่างเดียว ไม่แก้อะไรฝั่งเย็บ) · เก็บไว้ 5 นาที
-  let sew = null, sewAt = 0, sewPromise = null;
+  let sew = null, sewAt = 0, sewPromise = null, sewAsOf = '';   // sewAsOf = วันล่าสุดที่มียอดเย็บในระบบ
   function loadSew(){
     if (typeof GAS_API_URL !== 'string' || GAS_API_URL.indexOf('http') !== 0) return Promise.resolve(null);
     if (sew && Date.now() - sewAt < 5 * 60 * 1000) return Promise.resolve(sew);
@@ -7414,13 +7414,13 @@ const F1Wash = (function(){
       sewPromise = fetch(`${GAS_API_URL}?action=getModelHistory&_=${Date.now()}`, { redirect:'follow', cache:'no-store' })
         .then(r => r.json()).then(j => {
           if (!j || !Array.isArray(j.styles)) return sew;
-          const m = {};
+          const m = {}; let maxD = '';
           j.styles.forEach(st => (st.runs || []).forEach(run => {
             const k = String(run.lot || '').toUpperCase(); if (!k) return;
             const x = m[k] || (m[k] = { total: 0, last: '' });
-            (run.daily || []).forEach(d => { x.total += Number(d.qty) || 0; if (d.d > x.last) x.last = d.d; });
+            (run.daily || []).forEach(d => { x.total += Number(d.qty) || 0; if (d.d > x.last) x.last = d.d; if (d.d > maxD) maxD = d.d; });
           }));
-          sew = m; sewAt = Date.now(); return sew;
+          sew = m; sewAsOf = maxD; sewAt = Date.now(); return sew;
         }).catch(() => sew).finally(() => { sewPromise = null; });
     }
     return sewPromise;
@@ -7561,7 +7561,7 @@ const F1Wash = (function(){
     if (!list.length){ $('washLots').innerHTML = `<p class="wash-empty">${lots.length ? 'ไม่มี LOT ในกลุ่มนี้' : 'ยังไม่มีข้อมูลจากหน้ากรอกแผนกฟอก'}</p>`; return; }
     const tot = k => list.reduce((a, l) => a + n(l[k]), 0);
     $('washLots').innerHTML = `<table class="wash-tbl">
-      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th>1st Date</th><th>Last Date</th><th>WIP Day</th></tr></thead>
+      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว${sewAsOf ? `<small class="wash-sub">ข้อมูลถึง ${dm(sewAsOf)}</small>` : ''}</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th>1st Date</th><th>Last Date</th><th>WIP Day</th></tr></thead>
       <tbody>${list.map(l => {
         const pct = l.order ? Math.min(100, Math.round(n(l.ret) / l.order * 100)) : 0;
         return `<tr>
@@ -7600,7 +7600,7 @@ const F1Wash = (function(){
     const refOut = all.filter(x => x.refAt === 'vendor' || x.refAt === 'pending');
     const cost = all.filter(x => inR(x.retDate)).reduce((a, x) => a + n(x.cost), 0);
     $('washSmplSum').innerHTML = `<span><b>${fmt(pend.length)}</b> รายการค้างที่โรงฟอก (${fmt(pend.reduce((a, x) => a + n(x.qty), 0))} ตัว)</span>`
-      + `<span class="${refOut.length ? 'warn' : ''}"><b>${fmt(refOut.length)}</b> งานเทียบอยู่นอกห้องตัวอย่าง</span>`
+      + `<span class="${refOut.length ? 'warn' : ''}"><b>${fmt(refOut.length)}</b> งานเทียบห้องตัวอย่าง</span>`
       + `<span>ค่าฟอกตัวอย่างที่รับกลับช่วงนี้ <b>${cost ? fmt(Math.round(cost)) : '0'}</b> บาท</span>`;
     if (!list.length){ $('washSmpl').innerHTML = '<p class="wash-empty">ไม่มีงานตัวอย่างค้าง และไม่มีการส่งในช่วงวันที่ที่เลือก</p>'; return; }
     const refCell = x => !x.ref ? '<span class="wash-sub">ไม่ได้แนบ</span>'
