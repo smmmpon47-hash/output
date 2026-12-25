@@ -2236,7 +2236,10 @@
     .fab-li{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F1F5F9; font-size:13.5px; }
     .fab-li:last-child{ border-bottom:0; } .fab-li b{ color:#0F172A; } .fab-li small{ display:block; font-size:12px; color:#64748B; margin-top:1px; }
     .fab-li .r{ text-align:right; white-space:nowrap; }
+    .fab-hist{ max-height:420px; overflow:auto; }
+    .fab-hist-d{ position:sticky; top:0; background:inherit; backdrop-filter:blur(6px); font-size:12px; font-weight:700; color:#475569; padding:8px 0 4px; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; }
     html.dark .fab-li{ border-color:var(--d-line2); } html.dark .fab-li b{ color:#F1F5F9; } html.dark .fab-li small{ color:#94A3B8; }
+    html.dark .fab-hist-d{ border-color:var(--d-line2); color:#94A3B8; }
     @media(max-width:900px){ .fab-flow{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } .fab-flow .cut-flow-step:nth-child(3)::after{ display:none; } }
     @media(max-width:560px){ .fab-flow{ grid-template-columns:repeat(2,minmax(0,1fr)); } .fab-flow .cut-flow-step:nth-child(3)::after{ display:grid; } .fab-flow .cut-flow-step:nth-child(2n)::after{ display:none; } .fab-flow .cut-flow-step{ padding:13px; } .fab-flow .cut-flow-value{ font-size:23px; } }
   </style>
@@ -2293,6 +2296,15 @@
         <p class="text-[12px] text-slate-500">7 วันล่าสุด · แยกตาม LOT</p>
         <div id="fabIssue" class="mt-2"><div class="cut-skel"></div></div>
       </div>
+    </div>
+
+    <div class="card soft p-5">
+      <div class="flex items-baseline justify-between gap-3 flex-wrap">
+        <p class="text-base font-bold text-slate-800">ประวัติผ้าเข้า (จากที่ประชุม)</p>
+        <span class="fab-chip y">วันที่ = วันประชุม ไม่ใช่วันที่ผ้าเข้าจริง</span>
+      </div>
+      <p class="text-[12px] text-slate-500">จากแท็บ ผ้าเข้า_ประวัติ ในชีต Fabric · แสดงเป็นประวัติอย่างเดียว ไม่นับในผ้าเข้า คงเหลือ หรือผ้าพร้อมตัด</p>
+      <div id="fabHist" class="mt-2 fab-hist"><div class="cut-skel"></div></div>
     </div>
   </div>
 </div>
@@ -7522,7 +7534,7 @@ const F1Fabric = (function(){
     const up = data.updated ? new Date(data.updated) : null;
     $('fabUpdated').textContent = 'ข้อมูลจากหน้ากรอกแผนกผ้า' + (up ? ` · อัปเดต ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')} น.` : '');
     $('fabRange').textContent = `ยอดรับเข้า / เบิก = ${thDay(data.from)} – ${thDay(data.to)}`;
-    renderPos(); renderPlan(); renderDecide(); renderInc(); renderIssue();
+    renderPos(); renderPlan(); renderDecide(); renderInc(); renderIssue(); renderHist();
   }
   function tabSet(k){ tab = k; renderPos(); }
   function renderPos(){
@@ -7581,6 +7593,17 @@ const F1Fabric = (function(){
     const list = Object.values(m).sort((a, b) => b.last.localeCompare(a.last));
     if (!list.length){ $('fabIssue').innerHTML = '<p class="wash-empty">ไม่มีการเบิกผ้าในช่วงนี้</p>'; return; }
     $('fabIssue').innerHTML = list.map(g => `<div class="fab-li"><div><b>${esc(g.lot)}</b> <span class="text-slate-500">${esc(g.model || '')}</span><small>${esc(g.fabric)} · ${f1(g.rolls)} ม้วน · ล่าสุด ${dm(g.last)}</small></div><div class="r"><b>${f1(g.yards)}</b> <span class="text-slate-500 text-[12px]">หลา</span></div></div>`).join('');
+  }
+  function renderHist(){
+    const list = data.history || [];
+    if (!list.length){ $('fabHist').innerHTML = '<p class="wash-empty">ยังไม่มีประวัติ</p>'; return; }
+    const by = {};
+    list.forEach(x => { const k = x.meetingDate || '-'; (by[k] = by[k] || []).push(x); });
+    $('fabHist').innerHTML = Object.keys(by).sort().reverse().map(d => {
+      const rows = by[d], tot = rows.reduce((a, x) => a + n(x.yards), 0);
+      return `<div class="fab-hist-d"><span>ประชุม ${d === '-' ? '-' : dm(d)}</span><span>${rows.length} รายการ · ${f1(tot)} หลา</span></div>` +
+        rows.map(x => `<div class="fab-li"><div><b>${esc(x.fabric || '-')}</b>${x.po ? ` <span class="text-slate-500">PO ${esc(x.po)}</span>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</div><div class="r"><b>${f1(x.yards)}</b> <span class="text-slate-500 text-[12px]">หลา</span></div></div>`).join('');
+    }).join('');
   }
   function enter(){
     if (!bound){
