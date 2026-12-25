@@ -1241,7 +1241,7 @@
     <div class="nav-group">แผนก</div>
     <a class="nav-item" href="#fabric" data-nav="fabric" title="Fabric Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="7" cy="12" rx="4" ry="8"/><ellipse cx="7" cy="12" rx="1.2" ry="2.4"/><path d="M7 4h10l4 16H7"/></svg>
-      <span class="nav-text">Fabric Dept</span><span class="nav-tag">เร็ว ๆ นี้</span>
+      <span class="nav-text">Fabric Dept</span>
     </a>
     <a class="nav-item" href="#cutting" data-nav="cutting" title="Cutting Dept">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
@@ -2220,10 +2220,80 @@
 </div>
 
 <div class="shell app-view hide px-3 md:px-6 pt-4 md:pt-6" data-view="fabric">
-  <div class="card soft p-6 md:p-8 max-w-3xl">
-    <p class="text-xs font-semibold text-amber-700">กำลังพัฒนา</p>
-    <h1 class="pg-title mt-1">Fabric Dept</h1>
-    <p class="text-sm text-slate-500 mt-2">พื้นที่สำหรับข้อมูลแผนกผ้า (ผ้าเข้าแล้วของ LOT ไหน) จะเพิ่มเมื่อเริ่มเก็บข้อมูลของแผนก</p>
+  <style>
+    .fab-flow{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+    .fab-flow .cut-flow-step.is-sort{ border-color:#FDE68A; background:#FFFDF5; }
+    .fab-flow .cut-flow-step.is-sort .cut-flow-no{ background:#FEF3C7; color:#92400E; }
+    .fab-flow .cut-flow-step.is-sort .cut-flow-value{ color:#B45309; }
+    .fab-flow .cut-flow-step.is-ok .cut-flow-value{ color:#15803D; }
+    html.dark .fab-flow .cut-flow-step.is-sort{ background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.35); }
+    html.dark .fab-flow .cut-flow-step.is-sort .cut-flow-value{ color:#FCD34D; } html.dark .fab-flow .cut-flow-step.is-ok .cut-flow-value{ color:#86EFAC; }
+    .fab-chip{ display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:2px 10px; white-space:nowrap; background:#F1F5F9; color:#475569; }
+    .fab-chip.b{ background:#DBEAFE; color:#1D4ED8; } .fab-chip.g{ background:#DCFCE7; color:#15803D; } .fab-chip.y{ background:#FEF3C7; color:#92400E; } .fab-chip.r{ background:#FFE4E6; color:#BE123C; }
+    html.dark .fab-chip{ background:rgba(148,163,184,.15); color:#CBD5E1; } html.dark .fab-chip.b{ background:rgba(59,130,246,.2); color:#93C5FD; } html.dark .fab-chip.g{ background:rgba(34,197,94,.18); color:#86EFAC; }
+    html.dark .fab-chip.y{ background:rgba(245,158,11,.18); color:#FCD34D; } html.dark .fab-chip.r{ background:rgba(244,63,94,.18); color:#FDA4AF; }
+    .fab-grid2{ display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media(max-width:900px){ .fab-grid2{ grid-template-columns:1fr; } }
+    .fab-li{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F1F5F9; font-size:13.5px; }
+    .fab-li:last-child{ border-bottom:0; } .fab-li b{ color:#0F172A; } .fab-li small{ display:block; font-size:12px; color:#64748B; margin-top:1px; }
+    .fab-li .r{ text-align:right; white-space:nowrap; }
+    html.dark .fab-li{ border-color:var(--d-line2); } html.dark .fab-li b{ color:#F1F5F9; } html.dark .fab-li small{ color:#94A3B8; }
+    @media(max-width:900px){ .fab-flow{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } .fab-flow .cut-flow-step:nth-child(3)::after{ display:none; } }
+    @media(max-width:560px){ .fab-flow{ grid-template-columns:repeat(2,minmax(0,1fr)); } .fab-flow .cut-flow-step:nth-child(3)::after{ display:grid; } .fab-flow .cut-flow-step:nth-child(2n)::after{ display:none; } .fab-flow .cut-flow-step{ padding:13px; } .fab-flow .cut-flow-value{ font-size:23px; } }
+  </style>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="pg-title">งานของแผนกผ้า</h1>
+        <p class="text-sm text-slate-500 mt-1" id="fabUpdated">ข้อมูลจากหน้ากรอกแผนกผ้า: ผ้าจะเข้า · รับผ้า · ตรวจผ้า · เบิกไปตัด</p>
+      </div>
+      <p class="text-[12px] text-slate-500" id="fabRange">ยอดรับเข้า / ตรวจ / เบิก = 7 วันล่าสุด</p>
+    </div>
+
+    <div id="fabErr" class="hidden card soft p-4 border bg-amber-50 border-amber-200 text-amber-800 text-sm" role="alert"></div>
+
+    <section class="card soft p-5" aria-labelledby="fabFlowTitle">
+      <div class="mb-4"><p id="fabFlowTitle" class="text-base font-bold text-slate-800">ผ้าเดินถึงไหนแล้ว</p><p class="text-[12px] text-slate-500 mt-1">จะเข้า = ภายใน 7 วันข้างหน้า · รับเข้า = 7 วันล่าสุด · รอตรวจ, รอพิจารณา และคงเหลือ เป็นยอดตอนนี้</p></div>
+      <div class="fab-flow">
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">1</span>ผ้าจะเข้า</p><p class="cut-flow-value"><span id="fabKInc">-</span> <small>หลา</small></p><p class="cut-flow-hint" id="fabKIncH">ภายใน 7 วันข้างหน้า</p></div>
+        <div class="cut-flow-step"><p class="cut-flow-label"><span class="cut-flow-no">2</span>รับเข้า</p><p class="cut-flow-value"><span id="fabKRecv">-</span> <small>หลา</small></p><p class="cut-flow-hint" id="fabKRecvH">7 วันล่าสุด</p></div>
+        <div class="cut-flow-step is-sort"><p class="cut-flow-label"><span class="cut-flow-no">3</span>รอตรวจ</p><p class="cut-flow-value"><span id="fabKWait">-</span> <small>ม้วน</small></p><p class="cut-flow-hint" id="fabKWaitH">ตอนนี้</p></div>
+        <div class="cut-flow-step is-current"><p class="cut-flow-label"><span class="cut-flow-no">4</span>รอพิจารณา / เคลม</p><p class="cut-flow-value"><span id="fabKDec">-</span> <small>ม้วน</small></p><p class="cut-flow-hint" id="fabKDecH">คะแนนเกิน 18</p></div>
+        <div class="cut-flow-step is-ok"><p class="cut-flow-label"><span class="cut-flow-no">5</span>คงเหลือพร้อมเบิก</p><p class="cut-flow-value"><span id="fabKReady">-</span> <small>หลา</small></p><p class="cut-flow-hint">ตรวจผ่าน / รับได้ ยังไม่เบิก</p></div>
+      </div>
+    </section>
+
+    <div class="card soft p-5">
+      <p class="text-base font-bold text-slate-800">ติดตามผ้าแต่ละ PO</p>
+      <p class="text-[12px] text-slate-500">1 PO = 1 ผ้า · ใช้กับรุ่นไหน ดึงจากคอลัมน์ผ้าในแผนการผลิต (Master_LOT) · คงเหลือ = ม้วนที่ไม่เคลมหักที่เบิกไป + หลาที่ยังไม่ได้ตรวจ</p>
+      <div class="cut-ltabs" role="tablist" aria-label="กรองตามสถานะ" id="fabTabs"></div>
+      <div id="fabPos" class="wash-wrap mt-2"><div class="cut-skel"></div><div class="cut-skel"></div></div>
+    </div>
+
+    <div class="fab-grid2">
+      <div class="card soft p-5">
+        <p class="text-base font-bold text-slate-800">ผ้าพร้อมตัดไหม</p>
+        <p class="text-[12px] text-slate-500">LOT ในแผนตัด (วันนี้ถึง 7 วันข้างหน้า) เทียบกับผ้าคงเหลือของผ้าที่ LOT นั้นใช้</p>
+        <div id="fabPlan" class="mt-2"><div class="cut-skel"></div></div>
+      </div>
+      <div class="card soft p-5">
+        <p class="text-base font-bold text-slate-800">ม้วนที่ต้องตัดสิน</p>
+        <p class="text-[12px] text-slate-500">คะแนนเกิน 18 รอเลือก รับได้ / เคลม (ตัดสินในหน้ากรอก แท็บตรวจผ้า)</p>
+        <div id="fabDecide" class="mt-2"><div class="cut-skel"></div></div>
+      </div>
+    </div>
+
+    <div class="fab-grid2">
+      <div class="card soft p-5">
+        <p class="text-base font-bold text-slate-800">ผ้าที่กำลังจะเข้า</p>
+        <p class="text-[12px] text-slate-500">PO ที่คนสั่งผ้ากรอกไว้ ยังไม่ได้รับ</p>
+        <div id="fabInc" class="mt-2"><div class="cut-skel"></div></div>
+      </div>
+      <div class="card soft p-5">
+        <p class="text-base font-bold text-slate-800">เบิกไปตัด</p>
+        <p class="text-[12px] text-slate-500">7 วันล่าสุด · แยกตาม LOT</p>
+        <div id="fabIssue" class="mt-2"><div class="cut-skel"></div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -2577,6 +2647,8 @@ const ETON_API_URL = "https://script.google.com/macros/s/AKfycbxaZJdIAeQPMg47Lkd
 const CUTTING_API_URL = "https://script.google.com/macros/s/AKfycbxkxFZSgJmSNCmekNZHzGsprp5RwKfnGVlHZYBQRFQtnJl-tVp9TukhHz0zO5UBuUP47Q/exec";
 // Washing Web App (Google Sheet แผนกฟอก แยกจาก Production / แผนกตัด) · Deploy แล้ววาง /exec URL แทนข้อความนี้
 const WASHING_API_URL = "https://script.google.com/macros/s/AKfycbwc-NNkFZV_JtCdRSC4DxVa4nfvTi6mjXZRkoURKHzZStheO-qf0uMsOHJFGnKp7nFJ/exec";
+// Fabric Web App (Google Sheet แผนกผ้า แยกจากแผนกอื่น) · Deploy แล้ววาง /exec URL แทนข้อความนี้
+const FABRIC_API_URL = "https://script.google.com/macros/s/AKfycbwOGQubfBFwXoW6TcP5QI7rPTVCQTeD9_b36wn1oZBDQIzfwWEbSe8qwdjV-rehT2KO/exec";
 const LIFF_ID = "2011181755-bLeCO8Hs";
 
 /* ผังไลน์: ตำแหน่งกรอบ (หน่วยเป็น % ของรูป) */
@@ -7400,6 +7472,128 @@ const F1Cut = (function(){
 })();
 
 /* =========================================================
+   FABRIC DEPT — ข้อมูลจาก Google Sheet แผนกผ้า (FABRIC_API_URL · ?action=getDashboard)
+   Flow: ผ้าจะเข้า → รับผ้า → ตรวจผ้า (ทีละม้วน, คะแนน ≤ 18 ผ่าน) → เบิกไปตัด (FIFO, ผูก LOT ตอนเบิก)
+   ========================================================= */
+const F1Fabric = (function(){
+  let data = null, bound = false, tab = 'open';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const $ = id => document.getElementById(id);
+  const ready = () => typeof FABRIC_API_URL === 'string' && FABRIC_API_URL.indexOf('http') === 0;
+  const n = v => Number(v) || 0;
+  const f1 = v => n(v).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const dm = s => !s ? '-' : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) : String(s);
+  const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const thDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? `${+s.slice(8, 10)} ${TH_M[+s.slice(5, 7) - 1]}` : (s || '-');
+  const cell = (v, cls) => `<td class="num ${n(v) ? cls || '' : 'zero'}">${n(v) ? f1(v) : '0'}</td>`;
+  const ST = { 'รอเข้า': '', 'รอตรวจ': 'y', 'กำลังตรวจ': 'b', 'ตรวจจบ': 'g' };
+  const TABS = [
+    ['open', 'รอตรวจ / กำลังตรวจ', p => p.status === 'รอตรวจ' || p.status === 'กำลังตรวจ'],
+    ['stock', 'มีผ้าคงเหลือ', p => p.status === 'ตรวจจบ' && n(p.remain) > 0],
+    ['wait', 'รอเข้า', p => p.status === 'รอเข้า'],
+    ['used', 'เบิกหมดแล้ว', p => p.status === 'ตรวจจบ' && !(n(p.remain) > 0)],
+    ['all', 'ทั้งหมด', () => true]
+  ];
+  function err(msg){ const e = $('fabErr'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); }
+  async function load(silent){
+    const ids = ['fabPos', 'fabPlan', 'fabDecide', 'fabInc', 'fabIssue'];
+    if (!ready()){
+      err('ยังไม่ได้ตั้งค่า FABRIC_API_URL (URL ของ Apps Script ชีตแผนกผ้า)');
+      ids.forEach(id => $(id).innerHTML = '<p class="wash-empty">รอเชื่อมชีตแผนกผ้า</p>');
+      return;
+    }
+    if (!silent && !data) ids.forEach(id => $(id).innerHTML = '<div class="cut-skel"></div>');
+    try {
+      const res = await fetch(`${FABRIC_API_URL}?action=getDashboard&_=${Date.now()}`, { cache: 'no-store' });
+      const j = await res.json();
+      if (!j || !j.ok) throw new Error((j && j.error) || 'load failed');
+      data = j; err(''); render();
+    } catch (e){
+      if (!silent) err('โหลดข้อมูลแผนกผ้าไม่ได้ ตรวจเน็ตหรือ FABRIC_API_URL แล้วลองใหม่');
+    }
+  }
+  function render(){
+    const k = data.kpi || {};
+    $('fabKInc').textContent = f1(k.incomingYards); $('fabKIncH').textContent = k.incomingPo ? `${f1(k.incomingPo)} PO · ภายใน 7 วันข้างหน้า` : 'ภายใน 7 วันข้างหน้า';
+    $('fabKRecv').textContent = f1(k.recvYards); $('fabKRecvH').textContent = k.recvPo ? `${f1(k.recvPo)} PO · ${f1(k.recvRolls)} ม้วน · 7 วันล่าสุด` : '7 วันล่าสุด';
+    $('fabKWait').textContent = f1(k.waitInspRolls); $('fabKWaitH').textContent = k.waitInspRolls ? `${f1(k.waitInspYards)} หลา · ${f1(k.waitInspPo)} PO` : 'ตอนนี้';
+    $('fabKDec').textContent = f1(n(k.decideRolls) + n(k.claimRolls)); $('fabKDecH').textContent = `รอตัดสิน ${f1(k.decideRolls)} · เคลม ${f1(k.claimRolls)}`;
+    $('fabKReady').textContent = f1(k.readyYards);
+    const up = data.updated ? new Date(data.updated) : null;
+    $('fabUpdated').textContent = 'ข้อมูลจากหน้ากรอกแผนกผ้า' + (up ? ` · อัปเดต ${String(up.getHours()).padStart(2, '0')}:${String(up.getMinutes()).padStart(2, '0')} น.` : '');
+    $('fabRange').textContent = `ยอดรับเข้า / เบิก = ${thDay(data.from)} – ${thDay(data.to)}`;
+    renderPos(); renderPlan(); renderDecide(); renderInc(); renderIssue();
+  }
+  function tabSet(k){ tab = k; renderPos(); }
+  function renderPos(){
+    const pos = data.pos || [];
+    $('fabTabs').innerHTML = TABS.map(([k, t, f]) => `<button type="button" role="tab" class="cut-ltab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" onclick="F1Fabric.tabSet('${k}')">${t}<span class="c">${f1(pos.filter(f).length)}</span></button>`).join('');
+    const f = (TABS.find(x => x[0] === tab) || TABS[0])[2];
+    const list = pos.filter(f);
+    if (!list.length){ $('fabPos').innerHTML = `<p class="wash-empty">${pos.length ? 'ไม่มี PO ในกลุ่มนี้' : 'ยังไม่มีข้อมูลจากหน้ากรอกแผนกผ้า'}</p>`; return; }
+    const lotsTxt = p => { const m = p.models || []; return m.length ? esc(m.slice(0, 2).join(', ')) + (m.length > 2 ? ` +${m.length - 2}` : '') : '<span class="wash-sub">ไม่อยู่ในแผน</span>'; };
+    $('fabPos').innerHTML = `<table class="wash-tbl">
+      <thead><tr><th>PO / ผ้า</th><th>ใช้กับรุ่น</th><th>เข้า</th><th class="num">ม้วน</th><th class="num">หลาเข้า</th><th>ตรวจแล้ว</th><th class="num">ผ่าน</th><th class="num">รับได้</th><th class="num">รอพิจารณา</th><th class="num">เคลม</th><th class="num" title="ยาวตาม Supplier − ยาวที่ตรวจได้">ขาดจาก Sup.</th><th class="num">เบิกไป</th><th class="num">คงเหลือ</th><th>สถานะ</th></tr></thead>
+      <tbody>${list.map(p => {
+        const pct = p.rollsIn ? Math.min(100, Math.round(n(p.inspected) / p.rollsIn * 100)) : 0;
+        const inDate = p.firstRecv ? dm(p.firstRecv) : p.expDate ? `<span class="wash-sub">คาด ${dm(p.expDate)}</span>` : '-';
+        return `<tr>
+          <td class="lot"><b>${esc(p.po)}</b><small>${esc(p.fabric || '-')}</small></td>
+          <td>${lotsTxt(p)}</td>
+          <td>${inDate}</td>
+          <td class="num">${p.rollsIn ? f1(p.rollsIn) : '-'}</td>
+          <td class="num">${p.rollsIn ? f1(p.yardsIn) : (p.expYards ? `<span class="wash-sub">${f1(p.expYards)}</span>` : '-')}</td>
+          <td>${p.rollsIn ? `<span class="wash-prog"><i><span style="width:${pct}%;${pct >= 100 ? 'background:#16A34A' : ''}"></span></i><b>${f1(p.inspected)}</b><small class="text-slate-400">/ ${f1(p.rollsIn)}</small></span>` : '<span class="wash-sub">ยังไม่เข้า</span>'}</td>
+          ${cell(p.pass)}${cell(p.ok)}${cell(p.wait, 'sort')}${cell(p.claim, 'wip')}${cell(p.short, 'sort')}${cell(p.issued)}
+          <td class="num"><b>${p.rollsIn ? f1(p.remain) : '-'}</b>${n(p.uninspYards) ? `<small class="wash-sub">ยังไม่ตรวจ ${f1(p.uninspYards)}</small>` : ''}</td>
+          <td><span class="fab-chip ${ST[p.status] || ''}">${esc(p.status)}</span></td></tr>`;
+      }).join('')}</tbody></table>`;
+  }
+  function renderPlan(){
+    const list = data.plan || [];
+    if (!list.length){ $('fabPlan').innerHTML = '<p class="wash-empty">ไม่มี LOT ในแผนตัด 7 วันข้างหน้า</p>'; return; }
+    const chip = p => p.status === 'ready' ? `<span class="fab-chip g">มีผ้าพร้อม ${f1(p.ready)} หลา</span>`
+      : p.status === 'inspect' ? `<span class="fab-chip y">ผ้าเข้าแล้ว รอตรวจ${p.uninsp ? ' ' + f1(p.uninsp) + ' หลา' : ''}</span>`
+      : p.status === 'nofabric' ? '<span class="fab-chip">ยังไม่ใส่ชื่อผ้าในแผน</span>'
+      : `<span class="fab-chip r">ผ้ายังไม่เข้า${p.expected ? ' (คาด ' + dm(p.expected) + ')' : ''}</span>`;
+    $('fabPlan').innerHTML = list.map(p => `<div class="fab-li"><div><b>${esc(p.lot)}</b> <span class="text-slate-500">${esc(p.model || '')}</span><small>แผนตัด ${dm(p.date)}${p.fabric ? ' · ผ้า ' + esc(p.fabric) : ''}</small></div><div class="r">${chip(p)}</div></div>`).join('');
+  }
+  function renderDecide(){
+    const D = data.defects || ['ปมด้ายนูน', 'ด้ายแซม', 'ตะขาบ', 'สองสี/ผ้าด่าง'];
+    const list = (data.decide || []).slice().sort((a, b) => (a.result === 'รอพิจารณา' ? 0 : 1) - (b.result === 'รอพิจารณา' ? 0 : 1));
+    if (!list.length){ $('fabDecide').innerHTML = '<p class="wash-empty">ไม่มีม้วนรอพิจารณา</p>'; return; }
+    $('fabDecide').innerHTML = list.map(r => {
+      const pts = D.map((d, i) => n(r.points[i]) ? `${d} ${r.points[i]}` : '').filter(Boolean).join(', ');
+      const res = r.result === 'รอพิจารณา' ? '<span class="fab-chip y">รอพิจารณา</span>' : r.result === 'เคลม' ? '<span class="fab-chip r">เคลม</span>' : '<span class="fab-chip g">รับได้</span>';
+      return `<div class="fab-li"><div><b>PO ${esc(r.po)} · ม้วน ${esc(r.roll)}</b><small>${esc(r.fabric)} · ${f1(r.length)} หลา · ${esc(pts || '-')}${r.note ? ' · ' + esc(r.note) : ''}${r.decDate ? ' · ตัดสิน ' + dm(r.decDate) : ''}</small></div><div class="r"><span class="fab-chip r">${f1(r.score)}</span> ${res}</div></div>`;
+    }).join('');
+  }
+  function renderInc(){
+    const list = data.upcoming || [];
+    if (!list.length){ $('fabInc').innerHTML = '<p class="wash-empty">ยังไม่มี PO ที่แจ้งว่าจะเข้า</p>'; return; }
+    const t = data.today;
+    $('fabInc').innerHTML = list.map(x => { const late = x.date && x.date < t;
+      return `<div class="fab-li"><div><b>PO ${esc(x.po)}</b> <span class="text-slate-500">${esc(x.fabric)}</span><small>${x.width ? 'หน้าผ้า ' + f1(x.width) + '" · ' : ''}กรอกโดย ${esc(x.by || '-')}</small></div><div class="r"><b>${f1(x.yards)}</b> <span class="text-slate-500 text-[12px]">หลา</span><small>${x.date ? (late ? `<span class="wash-over">เลยกำหนด ${dm(x.date)}</span>` : 'คาด ' + dm(x.date)) : '-'}</small></div></div>`; }).join('');
+  }
+  function renderIssue(){
+    const m = {};
+    (data.issues || []).forEach(x => { const k = x.lot || '-'; const g = m[k] || (m[k] = { lot: k, model: x.model, fabric: x.fabric, yards: 0, rolls: 0, last: '' }); g.yards += n(x.yards); g.rolls++; if (x.date > g.last) g.last = x.date; });
+    const list = Object.values(m).sort((a, b) => b.last.localeCompare(a.last));
+    if (!list.length){ $('fabIssue').innerHTML = '<p class="wash-empty">ไม่มีการเบิกผ้าในช่วงนี้</p>'; return; }
+    $('fabIssue').innerHTML = list.map(g => `<div class="fab-li"><div><b>${esc(g.lot)}</b> <span class="text-slate-500">${esc(g.model || '')}</span><small>${esc(g.fabric)} · ${f1(g.rolls)} ม้วน · ล่าสุด ${dm(g.last)}</small></div><div class="r"><b>${f1(g.yards)}</b> <span class="text-slate-500 text-[12px]">หลา</span></div></div>`).join('');
+  }
+  function enter(){
+    if (!bound){
+      bound = true;
+      setInterval(() => { if (!document.querySelector('.shell[data-view="fabric"]').classList.contains('hide')) load(true); }, 5 * 60 * 1000);
+    }
+    load(!!data);
+  }
+  return { enter, load, tabSet };
+})();
+window.F1Fabric = F1Fabric;
+
+/* =========================================================
    WASHING DEPT — ข้อมูลจาก Google Sheet แผนกฟอก (WASHING_API_URL · ?action=getDashboard)
    หน้า #washing + ช่อง Washing ในการ์ด LOT ของหน้าค้นหา
    Flow: รับจากเย็บ → คัดแยก / รอส่ง → ส่งฟอก → ค้างฟอก → รับฟอก
@@ -7745,6 +7939,7 @@ const F1Nav = (function(){
     if (view === 'oee') F1OEE.enter(arg);
     if (view === 'cutting') F1Cut.enter();
     if (view === 'washing') F1Wash.enter();
+    if (view === 'fabric') F1Fabric.enter();
     // motion ตอนสลับหน้า: หน้าค้นหา / แผน เล่นหลังข้อมูลขึ้น (ใน F1MH) · Dashboard เล่นเมื่อโหลดรอบแรกเสร็จแล้ว
     const node = document.querySelector('.shell[data-view="' + view + '"]');
     if (view === 'sewing'){ if (window.__f1DashReady) F1Motion.enter(node, { soft: true }); }
