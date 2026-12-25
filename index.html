@@ -7265,8 +7265,8 @@ const F1Cut = (function(){
       const total = rows.reduce((a, r) => a + n(r.qty), 0);
       const item = r => { const L = lotOf(r.lot), c = cum(r.lot, d), o = orderOf(r.lot), full = o && c >= o;
         return `<button type="button" class="cut-item" data-cut-lot="${esc(r.lot)}"><div style="min-width:0;flex:1">
-          <div class="m">${esc(r.model || L.model || '-')}${lineTag(r.lot)}${r.method ? `<span class="cut-meth${r.method === 'ปูเครื่อง' ? ' mc' : ''}">${esc(r.method)}</span>` : ''}${plan.length ? (planned.has(r.lot) ? '<span class="cut-out in">✓ ตามแผน</span>' : '<span class="cut-out">นอกแผน</span>') : ''}</div>
-          <div class="s">LOT ${esc(r.lot)}${(r.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(r.shipment || L.shipment) : ''}</div>
+          <div class="m">${esc(r.model || L.model || '-')}${lineTag(r.lot)}${r.method || n(r.tables) ? `<span class="cut-meth${r.method === 'ปูเครื่อง' ? ' mc' : ''}">${[r.method ? esc(r.method) : '', n(r.tables) ? n(r.tables) + ' โต๊ะ' : ''].filter(Boolean).join(' · ')}</span>` : ''}${plan.length ? (planned.has(r.lot) ? '<span class="cut-out in">✓ ตามแผน</span>' : '<span class="cut-out">นอกแผน</span>') : ''}</div>
+          <div class="s">LOT ${esc(r.lot)}${(r.shipment || L.shipment) ? ' · กำหนดส่ง ' + dmy(r.shipment || L.shipment) : ''}${n(r.tables) && n(r.qty) ? ' · ' + fmt(Math.round(n(r.qty) / n(r.tables))) + ' ตัว/โต๊ะ' : ''}</div>
           ${r.note ? `<div class="cut-note">${esc(r.note)}</div>` : ''}</div>
           <div class="cut-qs"><span class="q">${fmt(r.qty)}<span class="cut-go" aria-hidden="true">›</span></span><span class="cut-cum${full ? ' full' : ''}">สะสม <b>${fmt(c)}</b>${o ? ` / ${fmt(o)}` : ''}</span></div></button>`; };
       const col = t => { const it = rows.filter(r => r.table === t), sum = it.reduce((a, r) => a + n(r.qty), 0), x = tmap[d + '|' + t] || {}, pp = n(x.people);
