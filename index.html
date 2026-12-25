@@ -2264,6 +2264,7 @@
     .wash-vendf:not(:empty){ margin-top:10px; }
     .wash-vendf button{ border:0; background:#F1F5F9; color:#334155; font-weight:700; font-size:12px; border-radius:999px; padding:3px 10px; cursor:pointer; }
     html.dark .wash-vendf{ color:#CBD5E1; } html.dark .wash-vendf button{ background:rgba(148,163,184,.15); color:#E2E8F0; }
+    .wash-soon{ color:#B45309 !important; } html.dark .wash-soon{ color:#FCD34D !important; }
     .wash-sub{ display:block; font-size:11px; font-weight:600; color:#64748B; margin-top:2px; }
     .wash-sub.over{ color:#BE123C; } .wash-over{ color:#BE123C; font-weight:800; }
     html.dark .wash-sub{ color:#94A3B8; } html.dark .wash-sub.over, html.dark .wash-over{ color:#FDA4AF; }
@@ -7544,6 +7545,18 @@ const F1Wash = (function(){
     return `<td class="num${r ? '' : ' zero'}">${fmt(r)}${wait > 0 ? `<small class="wash-sub">ยังไม่มาฟอก ${fmt(wait)}</small>` : ''}</td>`;
   }
 
+  // Shipment จาก Master_LOT · บอกจำนวนวันที่เหลือ (ส้ม ≤ 7 วัน · แดง เลยกำหนดแล้วยังรับฟอกไม่ครบ)
+  function shipCell(l){
+    if (!l.shipment) return '<td>-</td>';
+    const done = l.order > 0 && n(l.ret) >= l.order;
+    const today = data.today || iso(new Date());
+    const left = Math.round((new Date(l.shipment + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
+    const note = done ? '' : left < 0 ? `<small class="wash-sub wash-over">เลยกำหนด ${fmt(-left)} วัน</small>`
+      : left === 0 ? '<small class="wash-sub wash-over">ส่งวันนี้</small>'
+      : `<small class="wash-sub${left <= 7 ? ' wash-soon' : ''}">อีก ${fmt(left)} วัน</small>`;
+    return `<td>${dm(l.shipment)}${note}</td>`;
+  }
+
   function tabSet(k){ tab = k; renderLots(); }
   const attr = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function vendSet(name){
@@ -7561,19 +7574,20 @@ const F1Wash = (function(){
     if (!list.length){ $('washLots').innerHTML = `<p class="wash-empty">${lots.length ? 'ไม่มี LOT ในกลุ่มนี้' : 'ยังไม่มีข้อมูลจากหน้ากรอกแผนกฟอก'}</p>`; return; }
     const tot = k => list.reduce((a, l) => a + n(l[k]), 0);
     $('washLots').innerHTML = `<table class="wash-tbl">
-      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว${sewAsOf ? `<small class="wash-sub">ข้อมูลถึง ${dm(sewAsOf)}</small>` : ''}</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th title="วันที่ส่งฟอกครั้งแรก">ส่งฟอกครั้งแรก</th><th title="วันที่รับฟอกล่าสุด">รับฟอกล่าสุด</th><th>WIP Day</th></tr></thead>
+      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th>Shipment</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว${sewAsOf ? `<small class="wash-sub">ข้อมูลถึง ${dm(sewAsOf)}</small>` : ''}</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th title="วันที่ส่งฟอกครั้งแรก">ส่งฟอกครั้งแรก</th><th title="วันที่รับฟอกล่าสุด">รับฟอกล่าสุด</th><th>WIP Day</th></tr></thead>
       <tbody>${list.map(l => {
         const pct = l.order ? Math.min(100, Math.round(n(l.ret) / l.order * 100)) : 0;
         return `<tr>
           <td class="lot"><b>${esc(l.lot)}</b><small>${esc(l.model || '-')}</small></td>
           <td class="num">${l.order ? fmt(l.order) : '-'}</td>
+          ${shipCell(l)}
           ${sewCell(l)}${recvCell(l)}${cell(l.sorting, 'sort')}${cell(l.sent)}${cell(l.wip, 'wip')}
           <td><span class="wash-prog"><i><span style="width:${pct}%"></span></i><b>${fmt(l.ret)}</b>${l.order ? `<small class="text-slate-400">/ ${fmt(l.order)}</small>` : ''}</span></td>
           <td>${vendChip(l.vendor)}</td>
           <td>${dm(l.firstSend)}</td><td>${dm(l.lastRet)}</td>
           <td>${dayPill(l)}</td></tr>`;
       }).join('')}</tbody>
-      <tfoot><tr><td>รวม ${fmt(list.length)} LOT</td><td></td><td class="num">${sew ? fmt(list.reduce((a, l) => a + n(sewOf(l.lot).total), 0)) : ''}</td><td class="num">${fmt(tot('recv'))}</td><td class="num">${fmt(tot('sorting'))}</td><td class="num">${fmt(tot('sent'))}</td><td class="num">${fmt(tot('wip'))}</td><td>${fmt(tot('ret'))}</td><td colspan="4"></td></tr></tfoot>
+      <tfoot><tr><td>รวม ${fmt(list.length)} LOT</td><td></td><td></td><td class="num">${sew ? fmt(list.reduce((a, l) => a + n(sewOf(l.lot).total), 0)) : ''}</td><td class="num">${fmt(tot('recv'))}</td><td class="num">${fmt(tot('sorting'))}</td><td class="num">${fmt(tot('sent'))}</td><td class="num">${fmt(tot('wip'))}</td><td>${fmt(tot('ret'))}</td><td colspan="4"></td></tr></tfoot>
     </table>`;
   }
 
