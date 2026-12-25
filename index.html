@@ -7561,7 +7561,7 @@ const F1Wash = (function(){
     if (!list.length){ $('washLots').innerHTML = `<p class="wash-empty">${lots.length ? 'ไม่มี LOT ในกลุ่มนี้' : 'ยังไม่มีข้อมูลจากหน้ากรอกแผนกฟอก'}</p>`; return; }
     const tot = k => list.reduce((a, l) => a + n(l[k]), 0);
     $('washLots').innerHTML = `<table class="wash-tbl">
-      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว${sewAsOf ? `<small class="wash-sub">ข้อมูลถึง ${dm(sewAsOf)}</small>` : ''}</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th>1st Date</th><th>Last Date</th><th>WIP Day</th></tr></thead>
+      <thead><tr><th>LOT / Model</th><th class="num">ยอดเต็ม</th><th class="num" title="ยอดเย็บสะสมจากระบบแผนกเย็บ">เย็บแล้ว${sewAsOf ? `<small class="wash-sub">ข้อมูลถึง ${dm(sewAsOf)}</small>` : ''}</th><th class="num">รับเย็บ</th><th class="num">คัดแยก / รอส่ง</th><th class="num">ส่งฟอก</th><th class="num">ค้างฟอก</th><th>รับฟอกสะสม</th><th>โรงฟอก</th><th title="วันที่ส่งฟอกครั้งแรก">ส่งฟอกครั้งแรก</th><th title="วันที่รับฟอกล่าสุด">รับฟอกล่าสุด</th><th>WIP Day</th></tr></thead>
       <tbody>${list.map(l => {
         const pct = l.order ? Math.min(100, Math.round(n(l.ret) / l.order * 100)) : 0;
         return `<tr>
