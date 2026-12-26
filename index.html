@@ -7483,7 +7483,7 @@ const F1Cut = (function(){
   function findKey(e){ if (e.key === 'Enter'){ e.preventDefault(); findPick(0); } if (e.key === 'Escape'){ $('cutQ').value = ''; find(); } }
 
   const redrawCharts = () => { if (data && $('cutChDay') && document.documentElement.getAttribute('data-view') === 'cutting') renderCharts(); };
-  return { redrawCharts, trackTabSet, trackMore, find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
+  return { redrawCharts, trackTabSet, trackMore, find, findPick, findKey, enter, range, custom, renderLots, ensureLots, step, cutReady: () => !!allLots, openLot, closeLot, lotTab: lotTabSet, moreLots, pendPick, pendAll };
 })();
 
 /* =========================================================
@@ -8012,15 +8012,37 @@ const F1MH = (function(){
   const styleOf = m => String(m || '').replace(/\(.*?\)/g, '').trim().toUpperCase().split('-')[0].trim();
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const parseYmd = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  /* ---------- วันหยุดพิเศษของโรง (นอกจากวันอาทิตย์) ----------
+     แก้รายการนี้ได้เลย: 'YYYY-MM-DD' = หยุดวันเดียว · ['YYYY-MM-DD', 'YYYY-MM-DD'] = หยุดเป็นช่วง (นับวันแรกและวันสุดท้ายด้วย)
+     ใช้กับทุกการนับวันทำงานในหน้า ประวัติรุ่น & วางแผน (วันจบ, วันต้องเริ่ม, วันเริ่มถัดไป, เลื่อน/หยุดมากี่วัน) */
+  const HOLIDAYS = [
+    ['2026-12-28', '2027-01-02'],   // หยุดปีใหม่ 2027
+  ];
+  const HOLIDAY_SET = (() => {
+    const out = {};
+    HOLIDAYS.forEach(h => {
+      const a = Array.isArray(h) ? h[0] : h, b = Array.isArray(h) ? (h[1] || h[0]) : h;
+      const d = parseYmd(a);
+      for (let i = 0; i < 400 && ymd(d) <= b; i++){ out[ymd(d)] = 1; d.setDate(d.getDate() + 1); }
+    });
+    return out;
+  })();
+  const isOffDay = d => d.getDay() === 0 || !!HOLIDAY_SET[ymd(d)];   // วันอาทิตย์ หรือ วันหยุดในรายการ
   const thDate = (s, withYear) => {
     if (!s) return '-';
     const d = parseYmd(s);
     return TH_DAY[d.getDay()] + ' ' + d.getDate() + ' ' + TH_MON[d.getMonth()] + (withYear ? ' ' + String(d.getFullYear() + 543).slice(-2) : '');
   };
   const thRange = (a, b) => a === b ? thDate(a, true) : thDate(a) + ' – ' + thDate(b, true);
+  // วันหยุดในรายการที่ยังไม่ผ่านไป (โชว์ใต้ตัวคำนวณ)
+  function holidayNote(){
+    const today = ymd(new Date());
+    const list = HOLIDAYS.map(h => Array.isArray(h) ? [h[0], h[1] || h[0]] : [h, h]).filter(h => h[1] >= today);
+    return list.length ? ' · หยุด ' + list.map(h => thRange(h[0], h[1])).join(', ') : '';
+  }
   function nextWorkday(from){
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
-    while (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    while (isOffDay(d)) d.setDate(d.getDate() + 1);
     return d;
   }
 
@@ -8305,9 +8327,9 @@ const F1MH = (function(){
   // ย้อนจากวัน Ship: ต้องเริ่มเย็บอย่างช้าวันไหน ถึงจะเย็บ n วันทำงานจบทันวัน Ship
   function latestStart(ship, n){
     const d = parseYmd(ship);
-    if (d.getDay() === 0) d.setDate(d.getDate() - 1);
+    while (isOffDay(d)) d.setDate(d.getDate() - 1);
     let k = Math.max(1, Math.ceil(n - 0.05)) - 1;
-    while (k > 0){ d.setDate(d.getDate() - 1); if (d.getDay() !== 0) k--; }
+    while (k > 0){ d.setDate(d.getDate() - 1); if (!isOffDay(d)) k--; }
     return ymd(d);
   }
   function rampStats(){
@@ -8375,7 +8397,7 @@ const F1MH = (function(){
     const todayLines = tp ? Object.keys(tp).filter(c => { const ls = tp[c].lots, i = ls.indexOf(l.lot); return i >= 0 && ls.slice(0, i).every(lotDone); }).sort() : null;
     const lines = todayLines && todayLines.length ? todayLines : lastLines;
     const movedAway = todayLines ? lastLines.filter(c => todayLines.indexOf(c) < 0) : [];
-    const workday = now.getDay() !== 0;
+    const workday = !isOffDay(now);
     const parts = lines.map(line => {
       const last = rows.filter(x => x.line === line).reduce((a, x) => x.d > a.d ? x : a, rows[rows.length - 1]);
       const grid = tp && tp[line] ? tp[line].slots : null;
@@ -8441,7 +8463,48 @@ const F1MH = (function(){
     return { start: start, end: workdays(start, Math.max(1, n)).pop(), lines: first.map(x => x.line).join(' + '), round: rounds.length, qty: qty, before: before };
   }
 
-  /* ---------- พักไว้ / ตัดตอน: เย็บไม่ครบ PO แล้วไม่มียอดหลายวัน · ต้องกลับมาเย็บภายในวันไหนถึงทัน Ship ---------- */
+  /* ---------- ยอดตัดสะสม (ชีตแผนกตัด) เทียบยอดที่ต้องเย็บ (PO) ----------
+     ตัดในชีตน้อยกว่ายอดที่เย็บไปแล้ว = ชีตตัดบันทึกไม่ครบ (ไม่ใช่ตัดไม่พอ) · ไม่มี LOT ในชีตตัด / ยอด 0 = ไม่มีข้อมูล (ไม่โชว์เป็น 0) */
+  let cutState = '';   // '' = ยังไม่ขอ · 'loading' · 'done'
+  function ensureCut(){
+    if (cutState || typeof F1Cut === 'undefined' || !F1Cut.ensureLots) return;
+    cutState = 'loading';
+    Promise.resolve(F1Cut.ensureLots()).catch(() => null).then(() => { cutState = 'done'; if (document.documentElement.getAttribute('data-view') === 'plan' && data) renderPlan(); });
+  }
+  function cutInfo(l){
+    const ready = typeof F1Cut !== 'undefined' && F1Cut.cutReady && F1Cut.cutReady();
+    if (!ready) return { k: cutState === 'done' ? 'fail' : 'wait' };
+    const st = F1Cut.step(l.lot);
+    if (!st) return { k:'none' };
+    const cut = st.total, po = l.poQty || 0, sewn = l.sew ? l.sew.total : 0;
+    if (sewn > cut) return { k:'gap', cut: cut, sewn: sewn };
+    if (po && cut < po) return { k:'short', cut: cut, po: po, miss: po - cut };
+    return { k:'ok', cut: cut, po: po };
+  }
+  function cutTag(l){
+    const c = cutInfo(l);
+    const chip = (cls, text, title) => `<br><span class="inline-block mt-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${cls}"${title ? ` title="${esc(title)}"` : ''}>${text}</span>`;
+    const grey = 'bg-slate-100 text-slate-500';
+    if (c.k === 'wait') return chip(grey, 'กำลังโหลดยอดตัด...');
+    if (c.k === 'fail') return chip(grey, 'ไม่มีข้อมูลตัด', 'โหลดข้อมูลแผนกตัดไม่ได้');
+    if (c.k === 'none') return chip(grey, 'ไม่มีข้อมูลตัด', 'ไม่พบ LOT นี้ในชีตแผนกตัด');
+    if (c.k === 'gap') return chip(grey, 'ข้อมูลตัดไม่ครบ', 'ชีตตัดมี ' + fmt(c.cut) + ' แต่เย็บไปแล้ว ' + fmt(c.sewn) + ' ตัว');
+    if (c.k === 'short') return chip('bg-amber-100 text-amber-800', 'ตัดยังไม่พอ · ตัด ' + fmt(c.cut) + ' / ต้องเย็บ ' + fmt(c.po) + ' (ขาด ' + fmt(c.miss) + ')');
+    return chip('bg-emerald-50 text-emerald-700', 'ตัดครบ' + (c.po ? ' · ' + fmt(c.cut) + ' / ' + fmt(c.po) : ''));
+  }
+  // ยอดเย็บถึงวันไหน (วันล่าสุดที่มียอด) · เก่ากว่าวันทำงานล่าสุดที่ผ่านมา (ไม่นับวันอาทิตย์/วันหยุดในรายการ) = เตือนสีส้ม
+  function sewAsOfHtml(){
+    const last = dayRows().reduce((a, x) => (x.qty > 0 && x.d > a) ? x.d : a, '');
+    if (!last) return '<p class="text-[13px] font-semibold text-amber-700 mt-1">ยังไม่มียอดเย็บ · วันคาดจบอาจคลาดเคลื่อน รอนำเข้ายอดเย็บ</p>';
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    while (isOffDay(d)) d.setDate(d.getDate() - 1);
+    const stale = last < ymd(d);
+    return stale
+      ? `<p class="text-[13px] font-semibold text-amber-700 mt-1">ยอดเย็บถึงวันที่ ${thDate(last, true)} · วันคาดจบอาจคลาดเคลื่อน รอนำเข้ายอดเย็บ</p>`
+      : `<p class="text-[13px] text-slate-500 mt-1">ยอดเย็บถึงวันที่ ${thDate(last, true)}</p>`;
+  }
+
+  /* ---------- พักไว้ / ตัดตอน: เย็บไม่ครบ PO แล้วไม่มียอดหลายวัน · ต้องกลับมาเย็บภายในวันไหนถึงเย็บทันวันส่ง ---------- */
   function pausedCard(sel){
     const today = ymd(new Date());
     const since = (() => { const d = new Date(); d.setDate(d.getDate() - 60); return ymd(d); })();
@@ -8464,16 +8527,16 @@ const F1MH = (function(){
     return `<details class="card soft p-5 mh-fold"${pausedOpen ? ' open' : ''} ontoggle="F1MH.foldPaused(this.open)">
       <summary class="flex flex-wrap items-baseline justify-between gap-2">
         <span class="font-semibold text-slate-800 text-lg">พักไว้ / ตัดตอน</span>
-        <span class="text-[12px] text-slate-500">${list.length} LOT เย็บยังไม่ครบ PO และไม่มียอดเกิน 3 วัน${urgent.length ? ` · <b class="text-rose-600 whitespace-nowrap">${urgent.length} LOT ต้องกลับมาเย็บแล้วถึงจะทัน Ship</b>` : ''}<span class="mh-fold-end"><span class="mh-fold-hint"> · กดเพื่อดู</span><span class="mh-fold-ico" aria-hidden="true">▾</span></span></span>
+        <span class="text-[12px] text-slate-500">${list.length} LOT เย็บยังไม่ครบ PO และไม่มียอดเกิน 3 วัน${urgent.length ? ` · <b class="text-rose-600 whitespace-nowrap">${urgent.length} LOT ต้องกลับมาเย็บแล้วถึงจะเย็บทันวันส่ง</b>` : ''}<span class="mh-fold-end"><span class="mh-fold-hint"> · กดเพื่อดู</span><span class="mh-fold-ico" aria-hidden="true">▾</span></span></span>
       </summary>
       <div class="flex flex-col gap-3 mt-3"><div style="overflow-x:auto"><div style="min-width:820px">
         <div class="mh-prow text-[12px] text-slate-400"><span>LOT / รุ่น</span><span>เย็บแล้ว</span><span>หยุดไว้</span><span>ต้องใช้อีก (ไลน์เดิม)</span><span>ต้องกลับมาเย็บภายใน</span></div>
         ${list.map(x => `<div class="border-t border-slate-100"><button type="button" class="mh-click mh-prow hover:bg-slate-100${sel && x.l.style === sel ? ' bg-slate-100' : ''}" onclick="F1MH.openStyle('${esc(x.l.style)}')">
           <span><b class="text-slate-800">${esc(x.l.lot)}</b><br><span class="text-[12px] text-slate-500">${esc(x.l.model)}${x.rounds > 1 ? ' · ตัดตอนมาแล้ว ' + (x.rounds - 1) + ' ครั้ง' : ''}</span></span>
-          <span><span class="text-slate-800 font-semibold">${fmt(x.l.sew.total)} / ${fmt(x.l.poQty)}</span> <span class="text-[12px] text-slate-500">${x.pct}%</span><span class="mh-rbar"><span style="width:${Math.min(100, x.pct)}%"></span></span><span class="text-[12px] text-slate-500">เหลือ ${fmt(x.left)} ตัว</span></span>
+          <span><span class="text-slate-800 font-semibold">${fmt(x.l.sew.total)} / ${fmt(x.l.poQty)}</span> <span class="text-[12px] text-slate-500">${x.pct}%</span><span class="mh-rbar"><span style="width:${Math.min(100, x.pct)}%"></span></span><span class="text-[12px] text-slate-500">เหลือ ${fmt(x.left)} ตัว</span>${cutTag(x.l)}</span>
           <span><b class="text-slate-700">ตั้งแต่ ${thDate(x.l.sew.last)}</b><br><span class="text-[12px] text-slate-500">หยุดมา ${x.idle} วันทำงาน · ล่าสุด Line ${esc(x.lines.join(' ')) || '-'}</span></span>
           <span>${x.need !== null ? '<b class="text-slate-700">~' + Math.max(0.1, x.need).toFixed(1) + ' วัน</b>' : '<span class="text-[12px] text-slate-400">คิดไม่ได้</span>'}</span>
-          <span>${x.mustStart ? `<b class="${x.ship < today ? 'text-slate-400' : x.mustStart < today ? 'text-rose-600' : x.mustStart === today ? 'text-amber-600' : 'text-slate-800'}">${x.ship < today ? 'เลย Ship แล้ว' : x.mustStart < today ? 'เลยกำหนด (ไลน์เดิมไม่ทัน)' : x.mustStart === today ? 'วันนี้' : thDate(x.mustStart, true)}</b><br><span class="text-[12px] text-slate-500">Ship ${thDate(x.ship, true)}</span>` : '<span class="text-[12px] text-slate-400">ไม่มีวันส่ง</span>'}</span>
+          <span>${x.mustStart ? `<b class="${x.ship < today ? 'text-slate-400' : x.mustStart < today ? 'text-rose-600' : x.mustStart === today ? 'text-amber-600' : 'text-slate-800'}">${x.ship < today ? 'เลย Ship แล้ว' : x.mustStart < today ? 'เลยกำหนด (ไลน์เดิมเย็บไม่ทัน)' : x.mustStart === today ? 'วันนี้' : thDate(x.mustStart, true)}</b><br><span class="text-[12px] text-slate-500">Ship ${thDate(x.ship, true)}</span>` : '<span class="text-[12px] text-slate-400">ไม่มีวันส่ง</span>'}</span>
         </button></div>`).join('')}
       </div></div>
       <p class="text-[12px] text-slate-500">ต้องกลับมาเย็บภายใน = ย้อนจากวัน Ship ด้วยจำนวนวันที่ไลน์เดิมต้องใช้เย็บส่วนที่เหลือ (ความเร็ววันปกติของรุ่น × โอกาสวันซ่อมหนัก) · กดแถวเพื่อดูรุ่นนั้น</p></div>
@@ -8497,11 +8560,11 @@ const F1MH = (function(){
           <span><b class="text-slate-800">${esc(x.l.lot)}</b><br><span class="text-[12px] text-slate-500">${esc(x.l.model)}</span></span>
           <span class="flex flex-col gap-0.5">${x.parts.map(p => `<span class="text-[12px] text-slate-600"><b>${esc(p.line)}</b> <span class="${p.type === 'Load' ? 'text-sky-600' : 'text-violet-600'}">${p.type}</span> ≈${fmt(p.perMin * 60)}/ชม.</span>`).join('')}${x.movedAway.length ? `<span class="text-[11px] text-amber-600">Line ${x.movedAway.join(' ')} ย้ายไป LOT อื่นวันนี้</span>` : ''}</span>
           <span><span class="text-slate-800 font-semibold">${fmt(x.l.sew.total)} / ${fmt(x.l.poQty)}</span> <span class="text-[12px] text-slate-500">${x.pct}%</span>
-            <span class="mh-rbar"><span style="width:${Math.min(100, x.pct)}%"></span></span><span class="text-[12px] text-slate-500">เหลือ ${fmt(x.left)} ตัว</span></span>
+            <span class="mh-rbar"><span style="width:${Math.min(100, x.pct)}%"></span></span><span class="text-[12px] text-slate-500">เหลือ ${fmt(x.left)} ตัว</span>${cutTag(x.l)}</span>
           <span>${x.base ? `<b class="text-slate-700">${thDate(x.base.end, true)}</b><br><span class="text-[12px] text-slate-500">${x.base.round > 1 ? 'รอบ ' + x.base.round + ' · ' : ''}เริ่ม ${thDate(x.base.start)} · Line ${esc(x.base.lines)}${x.base.before ? ' · ยอด ' + fmt(x.base.qty) : ''}</span>` : '<span class="text-[12px] text-slate-400">คิดไม่ได้</span>'}</span>
           <span><b class="${x.late ? 'text-rose-600' : 'text-slate-800'}">${x.done ? 'ครบแล้ว' : x.today ? (x.pastDue ? 'น่าจะครบแล้ว' : 'วันนี้ ~' + x.finishClock + ' น.') : thDate(x.finish, true) + ' (' + x.finishClock + ')'}</b><br><span class="text-[12px] text-slate-500">${x.done ? 'ยอดครบ PO' : x.today ? (x.pastDue ? 'รอกรอกยอดช่วงที่ผ่านมา' : 'อีก ~' + x.hoursLeft.toFixed(1) + ' ชม.ทำงาน') : 'อีก ~' + x.hoursLeft.toFixed(1) + ' ชม.ทำงาน (~' + (x.hoursLeft * x.perHour / x.perDay).toFixed(1) + ' วัน)'}</span>
             ${x.base ? `<br><span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${x.shift === 0 ? 'bg-emerald-50 text-emerald-700' : x.shift > 0 ? 'bg-rose-50 text-rose-600' : 'bg-sky-50 text-sky-700'}">${x.shift === 0 ? 'ตรงแผน' : x.shift > 0 ? 'เลื่อน +' + x.shift + ' วัน' : 'เร็วกว่าแผน ' + (-x.shift) + ' วัน'}</span>` : ''}</span>
-          <span>${x.ship ? `<span class="text-[12px] px-2 py-0.5 rounded-full ${x.late ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}">${x.late ? 'ไม่ทัน' : 'ทัน'}</span><br><span class="text-[12px] text-slate-500">${thDate(x.ship, true)}${x.ship >= today ? ' · อีก ' + daysBetween(today, x.ship) + ' วัน' : ''}</span>` : '<span class="text-[12px] text-slate-400">ไม่มีวันส่ง</span>'}</span>
+          <span>${x.ship ? `<span class="text-[12px] px-2 py-0.5 rounded-full ${x.late ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}">${x.late ? 'เย็บไม่ทันวันส่ง' : 'เย็บทันวันส่ง'}</span><br><span class="text-[12px] text-slate-500">${thDate(x.ship, true)}${x.ship >= today ? ' · อีก ' + daysBetween(today, x.ship) + ' วัน' : ''}</span>` : '<span class="text-[12px] text-slate-400">ไม่มีวันส่ง</span>'}</span>
         </button></div>`).join('')}
       </div></div>
       <p class="text-[12px] text-slate-500">แผน = คิดครั้งเดียวตอน LOT เริ่มเย็บ (หรือตอนกลับมาเย็บต่อหลังตัดตอน = รอบใหม่ คิดจากยอดที่เหลือตอนนั้น) จากข้อมูลในอดีตก่อนวันนั้น (ความเร็วรุ่น Load/Lean · คน/ชั่วโมงของไลน์ที่ลง · โอกาสวันซ่อมหนัก) ล็อกไว้จนจบรอบ · คาดล่าสุด = คิดใหม่ทุกครั้งตามยอดจริง · ไลน์ที่เย็บ = ตามแผนวันนี้ (หน้า Sewing) · ยอดต่อชั่วโมง = วันปกติของรุ่นนี้ (Load ต่อชั่วโมงไลน์ · Lean ต่อคน × คน) × โอกาสเจอวันซ่อมหนัก · วันนี้ไล่ตามช่องที่ยังไม่กรอกยอด → ครบกี่โมง${todayPlan() ? '' : ' · (ยังไม่มีแผนวันนี้ของหน้า Sewing ใช้ไลน์ล่าสุดและนับจากตอนนี้)'}</p>
@@ -8543,13 +8606,13 @@ const F1MH = (function(){
     backtestCache = { data: data, out: out };
     return out;
   }
-  // จำนวนวันทำงาน (ไม่นับวันอาทิตย์) จาก a ไป b · บวก = จริงจบช้ากว่าแผน
+  // จำนวนวันทำงาน (ไม่นับวันอาทิตย์และวันหยุดในรายการ) จาก a ไป b · บวก = จริงจบช้ากว่าแผน
   function workdayShift(a, b){
     if (a === b) return 0;
     const sign = b > a ? 1 : -1;
     let n = 0;
     const d = parseYmd(sign > 0 ? a : b), stop = sign > 0 ? b : a;
-    while (ymd(d) < stop){ d.setDate(d.getDate() + 1); if (d.getDay() !== 0) n++; }
+    while (ymd(d) < stop){ d.setDate(d.getDate() + 1); if (!isOffDay(d)) n++; }
     return n * sign;
   }
   function backtestCard(styleKey){
@@ -8620,7 +8683,7 @@ const F1MH = (function(){
   function workdays(startStr, n){
     const out = [];
     const d = parseYmd(startStr);
-    while (out.length < n){ if (d.getDay() !== 0) out.push(ymd(d)); d.setDate(d.getDate() + 1); }
+    while (out.length < n){ if (!isOffDay(d)) out.push(ymd(d)); d.setDate(d.getDate() + 1); }
     return out;
   }
 
@@ -8683,7 +8746,7 @@ const F1MH = (function(){
     if (plan.due){
       const late = end > plan.due;
       const spare = workdays(end, 400).indexOf(plan.due);
-      dueHtml = `<p class="text-sm mt-2 font-semibold ${late ? 'text-rose-600' : 'text-emerald-700'}">${late ? 'ไม่ทันกำหนดส่ง ' + thDate(plan.due, true) + ' ต้องเพิ่มคนหรือชั่วโมง' : 'ทันกำหนดส่ง ' + thDate(plan.due, true) + (spare > 0 ? ' · เผื่อได้ ~' + spare + ' วันทำงาน' : '')}</p>`;
+      dueHtml = `<p class="text-sm mt-2 font-semibold ${late ? 'text-rose-600' : 'text-emerald-700'}">${late ? 'เย็บไม่ทันวันส่ง ' + thDate(plan.due, true) + ' ต้องเพิ่มคนหรือชั่วโมง' : 'เย็บทันวันส่ง ' + thDate(plan.due, true) + (spare > 0 ? ' · เผื่อได้ ~' + spare + ' วันทำงาน' : '')}</p>`;
     }
     // กราฟรายวันแบบกระชับ: แท่งกว้างเท่ากันชิดกัน · ช่วงเริ่มรุ่นสีอ่อน · วันจบเย็บ / วัน Ship มาร์กในแถวเดียว
     const SHOW = 21;
@@ -8712,7 +8775,7 @@ const F1MH = (function(){
           <p class="text-[12px] text-slate-500 mt-1">ช่วงที่น่าจะเป็น ${hi.exact.toFixed(1)} – ${lo.exact.toFixed(1)} วัน</p>
           <p class="text-sm text-slate-700 mt-3">เริ่ม ${thDate(plan.start)} → จบราว <b>${thDate(end, true)}</b>${lastPart < 0.5 ? ' (ช่วงเช้า)' : ''}</p>
           ${dueHtml}
-          <p class="text-[11px] text-slate-400 mt-2">ข้ามวันอาทิตย์ · ยังไม่หักวันหยุดพิเศษ</p>
+          <p class="text-[11px] text-slate-400 mt-2">ข้ามวันอาทิตย์และวันหยุดในรายการ${holidayNote()}</p>
         </div>
         <div class="bg-slate-50 rounded-2xl p-5 flex flex-col gap-2 text-sm">
           ${multi ? caps.map(c => `<div class="flex flex-col gap-0.5">
@@ -8737,7 +8800,7 @@ const F1MH = (function(){
       </div>`;
   }
 
-  // ทัน / ตก Ship ของรอบนั้น: ใช้ Ship ของแผนกเย็บถ้ามี (sewShip) ไม่งั้นใช้กำหนดส่งของ LOT (Master_LOT)
+  // เย็บทัน / เย็บตก Ship ของรอบนั้น (ยังไม่รวมเวลาฟอก/ฟินิชชิ่ง): ใช้ Ship ของแผนกเย็บถ้ามี (sewShip) ไม่งั้นใช้กำหนดส่งของ LOT (Master_LOT)
   function shipStatus(r){
     const ship = r.sewShip || r.delivery;
     const label = r.sewShip ? 'Ship เย็บ' : 'Ship';
@@ -8752,8 +8815,8 @@ const F1MH = (function(){
     }
     const diff = daysBetween(r.to, ship);
     return diff >= 0
-      ? { cls:'bg-emerald-100 text-emerald-700', text:'ทัน ' + label + (diff > 0 ? ' · เย็บเสร็จก่อน ' + diff + ' วัน' : ' · เสร็จวันเดียวกัน') }
-      : { cls:'bg-rose-100 text-rose-700', text:'ตก ' + label + ' · เลย ' + (-diff) + ' วัน' };
+      ? { cls:'bg-emerald-100 text-emerald-700', text:'เย็บทัน ' + label + (diff > 0 ? ' · เย็บเสร็จก่อน ' + diff + ' วัน' : ' · เสร็จวันเดียวกัน') }
+      : { cls:'bg-rose-100 text-rose-700', text:'เย็บตก ' + label + ' · เลย ' + (-diff) + ' วัน' };
   }
   const daysBetween = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
 
@@ -8805,7 +8868,7 @@ const F1MH = (function(){
     const MAX = 5;
     const list = showAllRuns ? s.runs : s.runs.slice(0, MAX);
     const stats = s.runs.map(shipStatus);
-    const onTime = stats.filter(x => x.text.indexOf('ทัน') === 0).length, late = stats.filter(x => x.text.indexOf('ตก') === 0).length;
+    const onTime = stats.filter(x => x.text.indexOf('เย็บทัน') === 0).length, late = stats.filter(x => x.text.indexOf('เย็บตก') === 0).length;
     const rows = list.map(r => {
       const st = shipStatus(r);
       const used = (r.byLine || []).map(b => 'Line ' + b.key + ' ' + b.days + ' วัน').join(' + ') || ('Line ' + r.lines);
@@ -8830,7 +8893,7 @@ const F1MH = (function(){
     }).join('');
     return `<div class="card soft overflow-hidden">
       <div class="px-5 py-4 flex flex-wrap items-baseline justify-between gap-2">
-        <p class="font-semibold text-slate-800">ประวัติการเย็บ ${esc(s.style)} <span class="text-[13px] font-normal text-slate-500">· ${s.runs.length} ครั้ง${onTime + late ? ' · ทัน Ship ' + onTime + ' · ตก Ship ' + late : ''}</span></p>
+        <p class="font-semibold text-slate-800">ประวัติการเย็บ ${esc(s.style)} <span class="text-[13px] font-normal text-slate-500">· ${s.runs.length} ครั้ง${onTime + late ? ' · เย็บทัน Ship ' + onTime + ' · เย็บตก Ship ' + late : ''}</span></p>
         <p class="text-[12px] text-slate-400">Ship = กำหนดส่งของ LOT (Master_LOT) · แผน = Sewing_Plan</p>
       </div>
       ${rows}
@@ -8843,6 +8906,7 @@ const F1MH = (function(){
     if (!data){ rootEl.innerHTML = msgCard('กำลังโหลดประวัติรุ่น...'); await load(); }
     if (!data){ rootEl.innerHTML = `<h1 class="pg-title">ประวัติรุ่น &amp; วางแผน</h1>` + msgCard(loadError, 'warn'); return; }
     if (!plan.start) plan.start = ymd(nextWorkday(new Date()));
+    ensureCut();
     const s = data.styles.find(x => x.style === plan.style) || null;
     const rated = s ? s.runs.filter(r => r.rate) : [];
     const ratedLines = (s ? s.byLine || [] : []).filter(b => b.rate).sort((a, b) => b.rate - a.rate);
@@ -8871,7 +8935,7 @@ const F1MH = (function(){
         </button></div>`).join('')}
       </div></div></div>` : '';
     rootEl.innerHTML = `
-      <div><h1 class="pg-title">ประวัติรุ่น &amp; วางแผน</h1><p class="text-sm text-slate-500 mt-1">งานที่กำลังผลิตอยู่ด้านบน · ดูประวัติรุ่นและลองวางแผนด้านล่าง · ข้อมูลถึง ${esc(data.generatedAt)}</p></div>
+      <div><h1 class="pg-title">ประวัติรุ่น &amp; วางแผน</h1><p class="text-sm text-slate-500 mt-1">งานที่กำลังผลิตอยู่ด้านบน · ดูประวัติรุ่นและลองวางแผนด้านล่าง · ข้อมูลถึง ${esc(data.generatedAt)}</p>${sewAsOfHtml()}</div>
       ${runningNowCard(s ? s.style : '')}
       ${pausedCard(s ? s.style : '')}
       <div class="flex flex-wrap items-end justify-between gap-3 mt-2">
