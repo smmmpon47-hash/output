@@ -7034,11 +7034,14 @@ const F1Cut = (function(){
   // ส่งปัก / สกรีนสะสมเทียบ Order ของ LOT
   const pctOf = (done, order) => order > 0 ? Math.round(done / order * 100) : 0;
   const miniBar = (kind, p) => `<span class="cut-mini ${kind}" aria-hidden="true"><span style="width:${Math.min(p, 100)}%"></span></span>`;
+  // งานปัก / สกรีน: หน้ากรอกนับเป็นชิ้น แต่ Apps Script แปลงเป็นตัวแล้ว (ชิ้น ÷ ชิ้นต่อตัว) · โชว์ "(2 ชิ้น/ตัว)" ไว้ให้รู้
+  const pcsOf = (kind, L) => Math.max(1, n(kind === 'emb' ? L.embPcs : L.scrPcs) || 1);
+  const pcsTxt = (kind, L) => pcsOf(kind, L) > 1 ? ` (${pcsOf(kind, L)} ชิ้น/ตัว)` : '';
   const jobProg = (kind, L) => {
     const done = n(kind === 'emb' ? L.emb : L.scr), order = n(L.orderQty);
     if (!order) return `<div class="cut-jp ${kind}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} ตัว</div>`;
     const p = pctOf(done, order), left = order - done;
-    return `<div class="cut-jp ${kind}${p > 100 ? ' over' : ''}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} / ยอดสั่ง ${fmt(order)} · ${p}% ${left > 0 ? '· เหลือ ' + fmt(left) : left < 0 ? '· เกิน ' + fmt(-left) : '· ครบ'}</div>${miniBar(kind, p)}`;
+    return `<div class="cut-jp ${kind}${p > 100 ? ' over' : ''}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}${pcsTxt(kind, L)}รวม ${fmt(done)} / ยอดสั่ง ${fmt(order)} · ${p}% ${left > 0 ? '· เหลือ ' + fmt(left) : left < 0 ? '· เกิน ' + fmt(-left) : '· ครบ'}</div>${miniBar(kind, p)}`;
   };
   // ตัดแล้วรุ่นนี้มีส่งปัก / สกรีนไหม: ส่งไปเท่าไหร่ รับกลับเท่าไหร่ ค้างร้านไหน
   const shopChips = L => {
@@ -7454,8 +7457,8 @@ const F1Cut = (function(){
         ${fact('เริ่มตัด', dmy(L.first), true)}${fact('ตัดล่าสุด', dmy(L.last) + (days ? ` <span class="text-xs text-slate-500">(${days} วัน)</span>` : ''))}
         ${fact('ตัดแล้ว / ยอดสั่ง', fmt(done) + ' / ' + (order ? fmt(order) : '-'))}${fact('ความคืบหน้า', order ? pct + '%' + (pct > 100 ? ` เกิน ${fmt(done - order)}` : pct === 100 ? ' ครบ' : ` เหลือ ${fmt(order - done)}`) : '-')}
         ${fact('กำหนดส่ง', dmy(L.shipment))}${fact('ยอดสั่ง', order ? fmt(order) + ' ตัว' : '-')}${L.line ? fact('ไลน์เย็บ', esc(L.line)) : ''}
-        ${fact('ส่งปักแล้ว / ยอดสั่ง', n(L.emb) ? fmt(L.emb) + (order ? ` / ${fmt(order)} <span class="text-xs text-slate-500">(${pctOf(n(L.emb), order)}%)</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีปัก</span>')}
-        ${fact('ส่งสกรีนแล้ว / ยอดสั่ง', n(L.scr) ? fmt(L.scr) + (order ? ` / ${fmt(order)} <span class="text-xs text-slate-500">(${pctOf(n(L.scr), order)}%)</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีสกรีน</span>')}
+        ${fact('ส่งปักแล้ว / ยอดสั่ง' + pcsTxt('emb', L), n(L.emb) ? fmt(L.emb) + (order ? ` / ${fmt(order)} <span class="text-xs text-slate-500">(${pctOf(n(L.emb), order)}%)</span>` : '') + (pcsOf('emb', L) > 1 ? ` <span class="text-xs text-slate-500">· ${fmt(L.embPcsQty)} ชิ้น</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีปัก</span>')}
+        ${fact('ส่งสกรีนแล้ว / ยอดสั่ง' + pcsTxt('scr', L), n(L.scr) ? fmt(L.scr) + (order ? ` / ${fmt(order)} <span class="text-xs text-slate-500">(${pctOf(n(L.scr), order)}%)</span>` : '') + (pcsOf('scr', L) > 1 ? ` <span class="text-xs text-slate-500">· ${fmt(L.scrPcsQty)} ชิ้น</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีสกรีน</span>')}
       </div>
       <p class="text-base font-bold text-slate-800">ประวัติการตัด</p>
       ${cuts.length ? `<ul class="cut-tl">${cuts.map(c => { acc += n(c.qty); return `<li><div><div class="d">${dmy(c.date)} · โต๊ะ ${esc(c.table || '-')}</div>
