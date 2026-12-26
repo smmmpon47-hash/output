@@ -7008,11 +7008,11 @@ const F1Cut = (function(){
     rows.forEach((r, i) => { const a = acc, b = acc + (r.ok + r.warn + r.late) / total * 100; acc = b;
       seg.push(`${col(i)} ${a}% ${Math.max(a, b - gap)}%`, `${bgc} ${Math.max(a, b - gap)}% ${b}%`); });
     const max = Math.max(...rows.map(r => r.ok + r.warn + r.late));
-    box.innerHTML = `<div class="cut-sv-ring" style="background:conic-gradient(${seg.join(',')})" role="img" aria-label="ค้างที่ร้านรวม ${fmt(total)} ชิ้น">
-        <div class="cut-sv-mid"><b>${fmt(total)}</b><small>ชิ้นค้างที่ร้าน</small>${late ? `<span class="late">เกิน ${lim} วัน ${fmt(late)}</span>` : ''}</div></div>
+    box.innerHTML = `<div class="cut-sv-ring" style="background:conic-gradient(${seg.join(',')})" role="img" aria-label="ค้างที่ร้านรวม ${fmt(total)} ตัว">
+        <div class="cut-sv-mid"><b>${fmt(total)}</b><small>ตัวค้างที่ร้าน</small>${late ? `<span class="late">เกิน ${lim} วัน ${fmt(late)}</span>` : ''}</div></div>
       <div class="cut-sv-list">${rows.map((r, i) => { const t = r.ok + r.warn + r.late;
         return `<button type="button" class="cut-sv-row" data-sv-pend><div class="cut-sv-top"><span class="cut-sv-dot" style="background:${col(i)}"></span>
-          <span class="cut-sv-name">${esc(r.vendor)} <small>· ${r.job}</small></span><span class="cut-sv-q">${fmt(t)} <small>ชิ้น</small></span></div>
+          <span class="cut-sv-name">${esc(r.vendor)} <small>· ${r.job}</small></span><span class="cut-sv-q">${fmt(t)} <small>ตัว</small></span></div>
           <div class="cut-sv-bar" aria-hidden="true"><i style="width:${(r.ok / max * 100).toFixed(1)}%;background:${col(i)}"></i><i class="warn" style="width:${(r.warn / max * 100).toFixed(1)}%"></i><i class="late" style="width:${(r.late / max * 100).toFixed(1)}%"></i></div>
           <div class="cut-sv-x">${r.lots} LOT · นานสุด ${r.oldest} วัน${r.late ? ` · <b>เกิน ${lim} วัน ${fmt(r.late)}</b>` : ''}</div></button>`; }).join('')}</div>`;
     // แตะร้าน → เปิดแท็บ "ค้างที่ร้าน" ด้านล่าง
@@ -7034,14 +7034,14 @@ const F1Cut = (function(){
   // ส่งปัก / สกรีนสะสมเทียบ Order ของ LOT
   const pctOf = (done, order) => order > 0 ? Math.round(done / order * 100) : 0;
   const miniBar = (kind, p) => `<span class="cut-mini ${kind}" aria-hidden="true"><span style="width:${Math.min(p, 100)}%"></span></span>`;
-  // ชิ้นต่อตัวของงานปัก / สกรีน (เลือกตอนส่ง เช่น กระเป๋าปัก 2 ข้าง = 2 · มาจากครั้งล่าสุดของ LOT) · เป้า = Order × ชิ้น
+  // งานปัก / สกรีน: หน้ากรอกนับเป็นชิ้น แต่ Apps Script แปลงเป็นตัวแล้ว (ชิ้น ÷ ชิ้นต่อตัว) · โชว์ "(2 ชิ้น/ตัว)" ไว้ให้รู้
   const pcsOf = (kind, L) => Math.max(1, n(kind === 'emb' ? L.embPcs : L.scrPcs) || 1);
   const pcsTxt = (kind, L) => pcsOf(kind, L) > 1 ? ` (${pcsOf(kind, L)} ชิ้น/ตัว)` : '';
   const jobProg = (kind, L) => {
-    const done = n(kind === 'emb' ? L.emb : L.scr), order = n(L.orderQty) * pcsOf(kind, L);
-    if (!order) return `<div class="cut-jp ${kind}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} ชิ้น</div>`;
+    const done = n(kind === 'emb' ? L.emb : L.scr), order = n(L.orderQty);
+    if (!order) return `<div class="cut-jp ${kind}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}รวม ${fmt(done)} ตัว</div>`;
     const p = pctOf(done, order), left = order - done;
-    return `<div class="cut-jp ${kind}${p > 100 ? ' over' : ''}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}${pcsTxt(kind, L)}รวม ${fmt(done)} / ${fmt(order)} ชิ้น · ${p}% ${left > 0 ? '· เหลือ ' + fmt(left) : left < 0 ? '· เกิน ' + fmt(-left) : '· ครบ'}</div>${miniBar(kind, p)}`;
+    return `<div class="cut-jp ${kind}${p > 100 ? ' over' : ''}">${kind === 'emb' ? 'ปัก' : 'สกรีน'}${pcsTxt(kind, L)}รวม ${fmt(done)} / ยอดสั่ง ${fmt(order)} · ${p}% ${left > 0 ? '· เหลือ ' + fmt(left) : left < 0 ? '· เกิน ' + fmt(-left) : '· ครบ'}</div>${miniBar(kind, p)}`;
   };
   // ตัดแล้วรุ่นนี้มีส่งปัก / สกรีนไหม: ส่งไปเท่าไหร่ รับกลับเท่าไหร่ ค้างร้านไหน
   const shopChips = L => {
@@ -7059,7 +7059,7 @@ const F1Cut = (function(){
       ${x.note ? `<div class="cut-note">${esc(x.note)}</div>` : ''}</div><div class="q">${fmt(qty)}<span class="cut-go" aria-hidden="true">›</span></div></button>`; };
   const colHtml = (tagCls, label, items, qtyOf, kind) => {
     const sum = items.reduce((a, x) => a + n(qtyOf(x)), 0);
-    return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag ${tagCls}">${esc(label)}</span><span class="cut-col-sum">${items.length ? fmt(sum) + (kind === 'emb' || kind === 'scr' ? ' ชิ้น' : ' ตัว') : ''}</span></div>
+    return `<div class="cut-col"><div class="cut-col-h"><span class="cut-tag ${tagCls}">${esc(label)}</span><span class="cut-col-sum">${items.length ? fmt(sum) + ' ตัว' : ''}</span></div>
       ${items.length ? items.map(x => itemHtml(x, qtyOf(x), kind)).join('') : '<div class="cut-none">ไม่มี</div>'}</div>`;
   };
 
@@ -7323,11 +7323,11 @@ const F1Cut = (function(){
   function moreLots(){ lotShow += 10; renderLots(); }
   const owe = (kind, l) => { const r = l[kind + 'Ret']; if (r == null) return ''; const o = n(kind === 'emb' ? l.emb : l.scr) - n(r);
     return o > 0 ? `<span class="cut-owe">ค้างที่ร้าน ${fmt(o)}</span>` : ''; };
-  const jobCell = (kind, l) => { const done = n(kind === 'emb' ? l.emb : l.scr), order = n(l.orderQty) * pcsOf(kind, l);
+  const jobCell = (kind, l) => { const done = n(kind === 'emb' ? l.emb : l.scr), order = n(l.orderQty);
     if (!done) return '<span class="text-slate-300">-</span>';
     if (!order) return `<span class="cut-jc"><b>${fmt(done)}</b></span>${owe(kind, l)}`;
     const p = pctOf(done, order);
-    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct${p > 100 ? ' over' : ''}">${p > 100 ? 'เกิน ' : ''}${p}%</span>${pcsOf(kind, l) > 1 ? `<span class="cut-pct">×${pcsOf(kind, l)}</span>` : ''}</span>${owe(kind, l)}`; };
+    return `<span class="cut-jc">${miniBar(kind, p)}<b>${fmt(done)}</b><span class="cut-pct${p > 100 ? ' over' : ''}">${p > 100 ? 'เกิน ' : ''}${p}%</span></span>${owe(kind, l)}`; };
   function renderLots(){
     if (!data || !$('cutLotBody')) return;
     const q = ($('cutQ').value || '').trim().toUpperCase();
@@ -7393,7 +7393,7 @@ const F1Cut = (function(){
     const show = pendOpen ? list.length : 3;
     const jobT = j => j === 'scr' ? 'สกรีน' : 'ปัก';
     const tiles = (data.shops || []).map(s => `<button type="button" class="cut-shop${s.overdue ? ' late' : ''}${pendShop === s.job + '|' + s.vendor ? ' on' : ''}" onclick="F1Cut.pendPick('${s.job}|${esc(s.vendor).replace(/'/g, '&#39;')}')"><span class="cut-tag ${s.job}">${jobT(s.job)} · ${esc(s.vendor)}</span>
-      <p class="v">${fmt(s.out)} <small>ชิ้น</small></p><p class="x">${fmt(s.lots)} งาน${s.overdue ? ` · <b>${fmt(s.overdue)} งานเกิน ${lim} วัน</b>` : ''}${(w => w ? ` · <b class="warn">${fmt(w)} งานครบ ${WARN_DAYS} วัน</b>` : '')(data.pending.filter(p => p.job === s.job && p.vendor === s.vendor && ageCls(p.days, lim) === ' warn').length)}</p></button>`).join('');
+      <p class="v">${fmt(s.out)} <small>ตัว</small></p><p class="x">${fmt(s.lots)} งาน${s.overdue ? ` · <b>${fmt(s.overdue)} งานเกิน ${lim} วัน</b>` : ''}${(w => w ? ` · <b class="warn">${fmt(w)} งานครบ ${WARN_DAYS} วัน</b>` : '')(data.pending.filter(p => p.job === s.job && p.vendor === s.vendor && ageCls(p.days, lim) === ' warn').length)}</p></button>`).join('');
     const item = p => `<button type="button" class="cut-item" data-cut-lot="${esc(p.lot)}"><div style="min-width:0;flex:1">
       <div class="m">${esc(p.model || '-')}${lineTag(p.lot)}<span class="cut-late${ageCls(p.days, lim)}">ส่งไป ${fmt(p.days)} วัน</span></div>
       <div class="s">LOT ${esc(p.lot)} · <b>${jobT(p.job)} · ${esc(p.vendor)}</b> · ส่ง ${dmy(p.since)}${p.shipment ? ' · กำหนดส่ง ' + dmy(p.shipment) : ''}</div>
@@ -7457,8 +7457,8 @@ const F1Cut = (function(){
         ${fact('เริ่มตัด', dmy(L.first), true)}${fact('ตัดล่าสุด', dmy(L.last) + (days ? ` <span class="text-xs text-slate-500">(${days} วัน)</span>` : ''))}
         ${fact('ตัดแล้ว / ยอดสั่ง', fmt(done) + ' / ' + (order ? fmt(order) : '-'))}${fact('ความคืบหน้า', order ? pct + '%' + (pct > 100 ? ` เกิน ${fmt(done - order)}` : pct === 100 ? ' ครบ' : ` เหลือ ${fmt(order - done)}`) : '-')}
         ${fact('กำหนดส่ง', dmy(L.shipment))}${fact('ยอดสั่ง', order ? fmt(order) + ' ตัว' : '-')}${L.line ? fact('ไลน์เย็บ', esc(L.line)) : ''}
-        ${fact('ส่งปักแล้ว / เป้า (ชิ้น)' + pcsTxt('emb', L), n(L.emb) ? fmt(L.emb) + (order ? ` / ${fmt(order * pcsOf('emb', L))} <span class="text-xs text-slate-500">(${pctOf(n(L.emb), order * pcsOf('emb', L))}%)</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีปัก</span>')}
-        ${fact('ส่งสกรีนแล้ว / เป้า (ชิ้น)' + pcsTxt('scr', L), n(L.scr) ? fmt(L.scr) + (order ? ` / ${fmt(order * pcsOf('scr', L))} <span class="text-xs text-slate-500">(${pctOf(n(L.scr), order * pcsOf('scr', L))}%)</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีสกรีน</span>')}
+        ${fact('ส่งปักแล้ว / ยอดสั่ง' + pcsTxt('emb', L), n(L.emb) ? fmt(L.emb) + (order ? ` / ${fmt(order)} <span class="text-xs text-slate-500">(${pctOf(n(L.emb), order)}%)</span>` : '') + (pcsOf('emb', L) > 1 ? ` <span class="text-xs text-slate-500">· ${fmt(L.embPcsQty)} ชิ้น</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีปัก</span>')}
+        ${fact('ส่งสกรีนแล้ว / ยอดสั่ง' + pcsTxt('scr', L), n(L.scr) ? fmt(L.scr) + (order ? ` / ${fmt(order)} <span class="text-xs text-slate-500">(${pctOf(n(L.scr), order)}%)</span>` : '') + (pcsOf('scr', L) > 1 ? ` <span class="text-xs text-slate-500">· ${fmt(L.scrPcsQty)} ชิ้น</span>` : '') : '<span class="text-sm text-slate-400">ไม่มีสกรีน</span>')}
       </div>
       <p class="text-base font-bold text-slate-800">ประวัติการตัด</p>
       ${cuts.length ? `<ul class="cut-tl">${cuts.map(c => { acc += n(c.qty); return `<li><div><div class="d">${dmy(c.date)} · โต๊ะ ${esc(c.table || '-')}</div>
